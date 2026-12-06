@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- LearnWow member pass (do not remove): gets the member pass from nusparklearnwow.com and shows the Join screen when a visitor runs out of tries -->
+<script>
+(function () {
+  if (window.__lwgate) return; window.__lwgate = 1;
+  var JOIN = "https://nusparklearnwow.com/join/", LOGIN = "https://nusparklearnwow.com/membership-login/";
+  var LW = { pass: null, vid: "" };
+  try { LW.vid = localStorage.getItem("lw_vid") || ""; if (!LW.vid) { LW.vid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem("lw_vid", LW.vid); } }
+  catch (e) { LW.vid = "s" + Math.random().toString(36).slice(2, 12); }
+  var okHost = /(^|\.)(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/;
+  var ready = new Promise(function (done) {
+    if (window.parent === window) return done();
+    var fin = false, end = function () { if (!fin) { fin = true; done(); } };
+    window.addEventListener("message", function (e) {
+      var d = e.data; if (!d || d.type !== "lw-pass") return;
+      try { if (!okHost.test(new URL(e.origin).hostname)) return; } catch (x) { return; }
+      LW.pass = d.pass || null;
+      if (d.vid && /^[a-z0-9]{6,40}$/i.test(d.vid)) LW.vid = "w" + d.vid;
+      end();
+    });
+    try { window.parent.postMessage({ type: "lw-pass-request" }, "*"); } catch (x) {}
+    setTimeout(end, 1500);
+  });
+
+  var lastAct = 0;
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function (e) { if (e.isTrusted) lastAct = Date.now(); }, true); });
+
+  var shown = false;
+  function show(j) {
+    if (shown) return; shown = true;
+    var reason = j && j.lwgate;
+    var title = reason === "budget" ? "You've reached this month's limit" : reason === "preview" ? "This is a members feature" : "You've used your tries";
+    var text = reason === "budget"
+      ? "Your membership has hit its monthly usage limit. It resets at the start of next month. Questions? Contact us at nusparklearnwow.com/support."
+      : "Join LearnWow to unlock all 50+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
+    var box = document.createElement("div");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(10,25,60,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif");
+    var btn = "display:inline-block;margin:6px;padding:14px 28px;border-radius:40px;font-weight:800;font-size:17px;text-decoration:none;";
+    box.innerHTML =
+      '<div style="background:#123166;color:#fff;max-width:440px;width:100%;border-radius:22px;padding:30px 26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
+      '<div style="font-size:40px;line-height:1;color:#F2B33D">&#10022;</div>' +
+      '<div style="font-size:24px;font-weight:800;margin:10px 0 8px">' + title + '</div>' +
+      '<div style="font-size:16px;line-height:1.5;opacity:.92;margin-bottom:18px">' + text + '</div>' +
+      (reason === "budget" ? "" : '<a target="_top" href="' + JOIN + '" style="' + btn + 'background:#F2B33D;color:#123166">Join Now</a>') +
+      '<a target="_top" href="' + LOGIN + '" style="' + btn + 'background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)">Member Log In</a>' +
+      '<div><button type="button" style="margin-top:10px;background:none;border:0;color:#cfd8ef;font-size:14px;cursor:pointer;text-decoration:underline">Keep looking around</button></div>' +
+      "</div>";
+    box.querySelector("button").onclick = function () { box.remove(); shown = false; };
+    (document.body || document.documentElement).appendChild(box);
+  }
+
+  // Tries left: a small note for visitors ("3 of 8 tries left"), plus a friendly heads-up on the last one.
+  var nudged = false;
+  function tries(left, total) {
+    if (!(left >= 0)) return;
+    var el = document.getElementById("lwTries");
+    if (!el) {
+      el = document.createElement("div"); el.id = "lwTries";
+      el.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#123166;color:#fff;border:2px solid #F2B33D;border-radius:999px;padding:7px 12px 7px 14px;font:600 13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center");
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.innerHTML = '<span>&#10022; ' + left + (total ? ' of ' + total : '') + ' tr' + (left === 1 ? 'y' : 'ies') + ' left</span><a target="_top" href="' + JOIN + '" style="color:#F2B33D;font-weight:800;text-decoration:none">Join</a><button type="button" aria-label="Hide" style="background:none;border:0;color:#cfd8ef;font-size:15px;cursor:pointer;padding:0 0 0 2px">&times;</button>';
+    el.querySelector("button").onclick = function () { el.remove(); };
+    if (left === 1 && !nudged) {
+      nudged = true;
+      var n = document.createElement("div");
+      n.setAttribute("style", "position:fixed;left:12px;bottom:58px;z-index:2147483646;max-width:300px;background:#fff;color:#123166;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);border-top:4px solid #F2B33D");
+      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 50+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
+      n.querySelector("button").onclick = function () { n.remove(); };
+      (document.body || document.documentElement).appendChild(n);
+      setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
+    }
+  }
+
+  var of = window.fetch && window.fetch.bind(window);
+  if (!of) return;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input || "");
+    var u; try { u = new URL(url, location.href); } catch (e) { return of(input, init); }
+    if (u.origin !== location.origin || u.pathname.indexOf("/api/") !== 0) return of(input, init);
+    var act = Date.now() - lastAct < 30000;
+    return ready.then(function () {
+      var o = {}; if (init) for (var k in init) o[k] = init[k];
+      var hd = new Headers(o.headers || (typeof input !== "string" && input && input.headers) || undefined);
+      if (LW.pass) hd.set("x-lw-pass", LW.pass);
+      hd.set("x-lw-vid", LW.vid);
+      if (act) hd.set("x-lw-act", "1");
+      o.headers = hd;
+      return of(input, o);
+    }).then(function (r) {
+      if (r.status === 402) r.clone().json().then(function (j) { if (j && j.lwgate) show(j); }).catch(function () {});
+      try { var tl = r.headers.get("x-lw-left"); if (tl !== null && r.status !== 402) tries(parseInt(tl, 10), parseInt(r.headers.get("x-lw-total") || "0", 10)); } catch (e) {}
+      return r;
+    });
+  };
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gadget Museum</title>
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=VT323&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1220; --panel:#151d31; --panel2:#1b2640; --line:#2c3b5e; --ink:#eef3ff; --muted:#a9b6d3;
+  --cyan:#4fd1e8; --orange:#ff9f43; --lime:#a3e635; --pink:#ff6fa8; --red:#ff6b6b; --brass:#ffc95c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:radial-gradient(1100px 520px at 50% -8%,#1d2b4f 0%,var(--bg) 62%)}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 46px}
+.hidden{display:none!important}
+b,strong{color:var(--brass)}
+h1,h2,h3{font-family:Bungee,Inter,sans-serif;font-weight:400;letter-spacing:.5px;margin:0}
+.retro{font-family:VT323,monospace}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.crest{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),#2a6fdb);display:grid;place-items:center;font-size:27px;box-shadow:0 0 18px rgba(79,209,232,.35)}
+.brand h1{font-size:clamp(24px,3.4vw,38px);line-height:1;color:var(--cyan)}
+.brand .sub{color:var(--muted);font-size:14px;margin-top:5px}
+.voice{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;font-weight:600;font-size:14px}
+.switch{width:46px;height:26px;border-radius:999px;border:0;background:#4a5570;position:relative;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--cyan)}.switch.on::after{left:23px}
+
+/* banner */
+.banner{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;border-radius:18px;overflow:hidden;margin-bottom:8px;border:2px solid var(--line);background:#0a0f1c}
+.banner .tile{aspect-ratio:4/3;background:linear-gradient(135deg,#1b2640,#24345a);display:grid;place-items:center;font-size:44px;overflow:hidden}
+.banner .tile img{width:100%;height:100%;object-fit:cover;display:block}
+.banner .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,12,24,.92) 0%,rgba(8,12,24,.05) 60%);pointer-events:none}
+.banner .txt{position:absolute;left:18px;bottom:12px;right:18px;pointer-events:none}
+.banner .txt b{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(18px,2.6vw,30px);color:#fff;display:block;line-height:1.15}
+.banner .txt span{color:var(--cyan);font-weight:600;font-size:14px}
+.bannerCredit{font-size:11px;color:#7d8aa8;text-align:right;margin-bottom:16px}
+.banner .tile{min-height:120px}
+@media(max-width:640px){.banner{grid-template-columns:repeat(3,1fr)}.banner .tile:nth-child(n+4){display:none}.banner .tile{min-height:130px}.banner .txt span{display:none}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.intro{color:var(--muted);margin:0 0 14px}
+.crumbs{font-size:14px;color:var(--muted);margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.crumbs button{background:none;border:0;color:var(--cyan);padding:0;text-decoration:underline}
+.lvl{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lvl h2{font-size:clamp(20px,2.6vw,28px);color:var(--ink)}
+.lvl p{margin:0;color:var(--muted)}
+
+/* door / wing / gadget tiles */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
+.tileBtn{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:16px 12px;text-align:center;color:var(--ink);transition:.15s;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:118px;justify-content:center}
+.tileBtn:hover,.tileBtn:focus-visible{border-color:var(--cyan);transform:translateY(-2px);box-shadow:0 8px 20px rgba(79,209,232,.15);outline:none}
+.tileBtn .em{font-size:34px;line-height:1}
+.tileBtn .nm{font-weight:800;font-size:16px;line-height:1.25}
+.tileBtn .ds{font-size:13px;color:var(--muted);line-height:1.35}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:700px){.grid.g3{grid-template-columns:repeat(2,1fr)}}
+.own{margin-top:16px;background:#111a2d;border:2px dashed var(--line);border-radius:16px;padding:14px}
+.own label{display:block;font-weight:800;margin-bottom:2px}
+.own .ex{font-size:13px;color:var(--muted);margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input.txt,textarea.txt{flex:1;min-width:200px;background:#0b1222;border:2px solid var(--line);border-radius:12px;color:var(--ink);padding:11px 13px;font:inherit}
+input.txt:focus,textarea.txt:focus{outline:none;border-color:var(--cyan)}
+.btn{background:linear-gradient(135deg,var(--cyan),#2a8fdb);color:#06121f;border:0;border-radius:999px;padding:11px 20px;font-weight:800}
+.btn:hover{filter:brightness(1.08)}
+.btn.alt{background:var(--panel2);color:var(--ink);border:2px solid var(--line)}
+.btn.orange{background:linear-gradient(135deg,var(--orange),#ff7a59);color:#1d0d02}
+.btn.sm{padding:8px 14px;font-size:14px}
+.err{background:#3d1d24;border:1px solid #8a3346;color:#ffd6dd;border-radius:12px;padding:10px 14px;margin-top:10px}
+.note{font-size:13px;color:var(--muted)}
+
+/* controls */
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;position:sticky;top:0;z-index:20;background:rgba(13,18,32,.94);padding:8px 0;backdrop-filter:blur(6px)}
+.ctrls button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px}
+.ctrls button:hover{border-color:var(--cyan)}
+.ctrls .tour{background:linear-gradient(135deg,var(--orange),#ff7a59);color:#1d0d02;border:0;font-weight:800}
+
+/* exhibit */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+.photoBox{background:#0a0f1c;border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.photoFrame{aspect-ratio:4/3;display:grid;place-items:center;background:#0a0f1c;position:relative}
+.photoFrame img{width:100%;height:100%;object-fit:contain;display:block;background:#0a0f1c}
+.photoFrame .tag{position:absolute;left:10px;top:10px;background:rgba(255,159,67,.95);color:#1d0d02;font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px}
+.photoCredit{font-size:12px;color:var(--muted);padding:8px 12px;line-height:1.4}
+.photoCredit a{color:var(--cyan)}
+.photoBtns{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
+.plaque .arrived{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px;color:var(--cyan);font-weight:700;margin-bottom:8px}
+.plaque h2{font-size:clamp(24px,3.4vw,36px);color:#fff;line-height:1.1;margin-bottom:8px}
+.plaque .tagline{font-size:18px;color:var(--ink);margin:0 0 12px}
+.plaque .where{font-size:13px;color:var(--muted)}
+.sec{margin-top:16px}
+.sec h3{font-size:18px;color:var(--orange);display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sec h3 .hear{margin-left:auto;font-family:Inter,sans-serif;font-size:13px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:600}
+.sec p{margin:0 0 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.terms{background:#101a30;border-left:4px solid var(--cyan);border-radius:10px;padding:10px 14px;margin-top:6px}
+.terms div{margin:4px 0;font-size:15px}
+.timeline{display:flex;gap:0;overflow-x:auto;padding:6px 2px 12px;scroll-snap-type:x mandatory}
+.tl{flex:0 0 170px;scroll-snap-align:start;position:relative;padding:28px 10px 0}
+.tl::before{content:"";position:absolute;top:10px;left:0;right:0;height:3px;background:var(--line)}
+.tl::after{content:"";position:absolute;top:4px;left:12px;width:15px;height:15px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.tl .yr{font-family:VT323,monospace;font-size:26px;color:var(--lime);line-height:1}
+.tl .ev{font-size:14px;color:var(--ink);line-height:1.4}
+.gb{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:700px){.gb{grid-template-columns:1fr}}
+.mem{background:#fdf6e3;color:#2a2418;border-radius:12px;padding:14px 16px;position:relative;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.mem .who{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.mem .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#e9dcbc}
+.mem .nm{font-weight:800}
+.mem .yr{font-size:12px;color:#6b5d40}
+.mem p{margin:0;font-size:16px;line-height:1.5;font-style:italic}
+.mem b,.mem strong{color:#7a3d00}
+.mem .play{position:absolute;right:10px;top:10px;background:#2a2418;color:#fdf6e3;border:0;border-radius:999px;padding:4px 10px;font-size:13px}
+.gbNote{font-size:12px;color:var(--muted);margin:6px 0 10px}
+.related{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:820px){.related{grid-template-columns:repeat(2,1fr)}}
+.related button{background:var(--panel2);border:2px solid var(--line);border-radius:14px;color:var(--ink);padding:12px;text-align:left}
+.related button:hover{border-color:var(--cyan)}
+.related b{display:block;color:var(--cyan);font-size:15px}
+.related span{font-size:13px;color:var(--muted)}
+.ask .ans{background:#101a30;border-radius:12px;padding:12px 14px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip:hover{border-color:var(--cyan)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+pre.prompt{white-space:pre-wrap;background:#0b1222;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;max-height:220px;overflow:auto}
+.busy{display:flex;align-items:center;gap:14px;color:var(--muted);padding:12px 0}
+
+/* moving hourglass (Learn...Wow! waiting indicator) */
+.hg{display:inline-block;width:34px;height:48px;position:relative;animation:hgflip 2.4s ease-in-out infinite;flex:none}
+.hg:before,.hg:after{content:"";position:absolute;left:0;width:34px;height:22px;border:3px solid var(--cyan);box-sizing:border-box}
+.hg:before{top:0;border-radius:4px 4px 50% 50%/4px 4px 100% 100%;background:linear-gradient(var(--orange),var(--orange)) center bottom/100% 0 no-repeat;animation:hgdrain 2.4s linear infinite}
+.hg:after{bottom:0;border-radius:50% 50% 4px 4px/100% 100% 4px 4px;background:linear-gradient(var(--orange),var(--orange)) center bottom/100% 0 no-repeat;animation:hgfill 2.4s linear infinite}
+.hg-sm{transform:scale(.5);margin:-12px -8px;animation-name:hgflipxs}
+@keyframes hgdrain{0%{background-size:100% 70%}80%,100%{background-size:100% 0}}
+@keyframes hgfill{0%{background-size:100% 0}80%,100%{background-size:100% 70%}}
+@keyframes hgflip{0%,80%{transform:rotate(0)}100%{transform:rotate(180deg)}}
+@keyframes hgflipxs{0%,80%{transform:scale(.5) rotate(0)}100%{transform:scale(.5) rotate(180deg)}}
+.waitBox{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 10px;text-align:center;color:var(--muted)}
+.waitBox .fact{max-width:520px;color:var(--ink)}
+
+/* Try It simulations */
+.sim{background:#0a0f1c;border:2px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.sim .simTitle{font-weight:800;margin-bottom:4px}
+.sim .simHelp{font-size:14px;color:var(--muted);margin-bottom:12px}
+.lcd{font-family:VT323,monospace;background:#9fb38a;color:#1d2a12;border-radius:8px;padding:6px 12px;font-size:30px;letter-spacing:2px;display:inline-block;min-width:220px;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+.dial{position:relative;width:260px;height:260px;margin:10px auto;border-radius:50%;background:radial-gradient(circle,#222 0 28%,#111 29% 100%);border:6px solid #333}
+.dial .ring{position:absolute;inset:0;transition:transform .25s}
+.dial button{position:absolute;width:46px;height:46px;border-radius:50%;border:3px solid #555;background:#f4f1e8;color:#111;font-weight:800;line-height:1;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%)}
+.dial button small{font-size:9px;font-weight:700;color:#555}
+.dial .stop{position:absolute;right:6px;bottom:52px;width:12px;height:30px;background:#c9c9c9;border-radius:4px;transform:rotate(-30deg)}
+.term{background:#031103;color:#33ff66;font-family:VT323,monospace;font-size:21px;text-align:left;border-radius:10px;padding:12px;height:260px;overflow:auto;box-shadow:inset 0 0 30px rgba(51,255,102,.15)}
+.term input{background:none;border:0;color:#33ff66;font:inherit;outline:none;width:80%}
+canvas.gameCv{background:#05070f;border:3px solid #333;border-radius:8px;max-width:100%;image-rendering:pixelated}
+.tape{display:flex;justify-content:center;gap:40px;background:#2b2b2b;border-radius:10px;padding:18px;margin:10px auto;max-width:300px}
+.reel{width:56px;height:56px;border-radius:50%;border:8px dashed #ddd}
+.reel.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.songs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:560px;margin:0 auto}
+.songs button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px;font-size:14px;text-align:left}
+.songs button.on{border-color:var(--lime);background:#1e3313}
+.tvSet{display:inline-block;background:#6b4a2c;border-radius:18px;padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.tvScreen{position:relative;width:280px;height:200px;border-radius:30px/24px;overflow:hidden;background:#111}
+.tvScreen canvas{position:absolute;inset:0;width:100%;height:100%}
+.tvShow{position:absolute;inset:0;display:grid;place-items:center;font-family:Bungee,sans-serif;color:#fff;font-size:18px;padding:10px;text-shadow:0 2px 4px #000;filter:grayscale(1)}
+.viewfinder{width:260px;height:180px;margin:0 auto;border:10px solid #222;border-radius:12px;background:#88b8e0;display:grid;place-items:center;font-size:80px;position:relative}
+.prints{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:12px auto}
+.prints div{background:#fff;padding:6px 6px 14px;border-radius:3px;font-size:34px;color:#000;position:relative}
+.prints div.blur{filter:blur(2px)}
+.watchFace{display:inline-block;background:#222;border-radius:24px;padding:16px;border:4px solid #555}
+.wkeys{display:grid;grid-template-columns:repeat(4,38px);gap:6px;margin-top:10px;justify-content:center}
+.wkeys button{background:#444;color:#eee;border:0;border-radius:6px;padding:6px 0;font-size:14px}
+.ledTxt{font-family:VT323,monospace;background:#200;color:#ff4d4d;border-radius:8px;padding:6px 12px;font-size:30px;min-width:240px;display:inline-block;letter-spacing:3px}
+.micro{display:inline-flex;gap:14px;background:#d9d9d9;border-radius:12px;padding:14px;color:#111;align-items:stretch}
+.micro .win{width:200px;height:140px;background:#222;border-radius:8px;display:grid;place-items:center;font-size:50px;transition:.3s}
+.micro .win.on{background:#ffd98a;box-shadow:inset 0 0 30px #ffb340}
+.micro .win span{display:inline-block}
+.micro .win.on span{animation:spin 3s linear infinite}
+.mkeys{display:grid;grid-template-columns:repeat(3,44px);gap:6px}
+.mkeys button{background:#fff;border:1px solid #999;border-radius:6px;padding:6px 0;font-size:14px;color:#111}
+.petBox{font-size:80px;line-height:1.1}
+.meters{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:420px;margin:10px auto;text-align:left;font-size:14px}
+.meter{height:10px;background:#222;border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--lime);transition:.3s}
+.paper{background:#fffdf5;color:#222;font-family:"Courier New",monospace;font-size:16px;text-align:left;border-radius:4px;padding:14px;min-height:160px;max-width:520px;margin:0 auto;white-space:pre;overflow-x:auto;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.ding{color:var(--orange);font-weight:800;height:22px}
+
+@media print{body{background:#fff;color:#000}.noprint,header,.banner,.bannerCredit,.ctrls,.sim,.ask,.actions,.photoBtns{display:none!important}.card{background:#fff;border:0}b,strong{color:#000}.plaque h2,.plaque .tagline,.tl .ev{color:#000}.mem{box-shadow:none;border:1px solid #999}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div class="brand"><div class="crest" aria-hidden="true">📟</div><div><h1>The Gadget Museum</h1><div class="sub">Then to now: the gadgets that changed our lives</div></div></div>
+    <div class="voice noprint">Voices <button class="switch on" id="voiceSw" type="button" aria-label="Turn voices on or off" aria-pressed="true"></button></div>
+  </header>
+
+  <div class="banner" id="banner" aria-hidden="true">
+    <div class="tile">☎️</div><div class="tile">📼</div><div class="tile">🎮</div><div class="tile">💾</div><div class="tile">📷</div><div class="tile">📱</div>
+    <div class="shade"></div>
+    <div class="txt"><b>Step inside. Remember. Discover.</b><span>12 doors, 288 gadgets, and every one has a story</span></div>
+  </div>
+  <div class="bannerCredit" id="bannerCredit"></div>
+
+  <!-- LOBBY: doors -->
+  <section id="lobby" class="card">
+    <div class="lvl"><h2>Pick a Door</h2><p>Each door leads to 4 wings of gadgets.</p></div>
+    <div class="grid" id="doors"></div>
+    <div class="own noprint">
+      <label for="ownDoor">Enter Your Own Door</label>
+      <div class="ex">Examples: Calculators, Radios, Robots, Home Security</div>
+      <div class="row"><input class="txt" id="ownDoor" type="text" maxlength="60" autocomplete="off"><button class="btn" id="ownDoorGo" type="button">Open the Door</button></div>
+    </div>
+    <div class="err hidden" id="lobbyErr"></div>
+  </section>
+
+  <!-- DOOR: wings -->
+  <section id="doorView" class="card hidden">
+    <div class="crumbs" id="doorCrumbs"></div>
+    <div class="lvl"><h2 id="doorTitle"></h2><p id="doorBlurb"></p></div>
+    <div class="grid" id="wings"></div>
+    <div class="own noprint">
+      <label for="ownWing">Enter Your Own Wing</label>
+      <div class="ex" id="ownWingEx"></div>
+      <div class="row"><input class="txt" id="ownWing" type="text" maxlength="60" autocomplete="off"><button class="btn" id="ownWingGo" type="button">Open the Wing</button></div>
+    </div>
+    <div class="err hidden" id="doorErr"></div>
+  </section>
+
+  <!-- WING: gadgets -->
+  <section id="wingView" class="card hidden">
+    <div class="crumbs" id="wingCrumbs"></div>
+    <div class="lvl"><h2 id="wingTitle"></h2><p>Pick a gadget to open its exhibit.</p></div>
+    <div class="grid g3" id="gadgets"></div>
+    <div class="own noprint">
+      <label for="ownGadget">Enter Your Own Gadget</label>
+      <div class="ex" id="ownGadgetEx"></div>
+      <div class="row"><input class="txt" id="ownGadget" type="text" maxlength="80" autocomplete="off"><button class="btn" id="ownGadgetGo" type="button">Open the Exhibit</button></div>
+    </div>
+  </section>
+
+  <!-- EXHIBIT -->
+  <section id="exhibit" class="hidden">
+    <div class="ctrls noprint">
+      <button type="button" class="tour" id="tourBtn">🔊 Hear the Tour</button>
+      <button type="button" id="stopBtn">⏹ Stop</button>
+      <button type="button" id="pauseBtn">⏸ Pause</button>
+      <button type="button" id="restartBtn">↻ Restart</button>
+      <button type="button" id="closeBtn">✕ Close</button>
+      <button type="button" id="homeBtn">⌂ Back to Start</button>
+    </div>
+    <div class="card" id="exCard"></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const paras = s => String(s || "").split(/\n\s*\n|\\n\\n/).map(p => p.trim()).filter(Boolean).map(p => "<p>" + md(p) + "</p>").join("");
+const plain = s => String(s || "").replace(/\*\*/g, "");
+
+// ---------------- the museum floor plan: 12 doors x 4 wings x 6 gadgets ----------------
+const DOORS = [
+  { t: "Phones", e: "☎️", d: "From the candlestick phone to the foldable", sim: "phone", w: [
+    ["Home Phones", ["Candlestick Phone", "Rotary Phone", "Princess Phone", "Push-Button Phone", "Cordless Phone", "Answering Machine"]],
+    ["Mobile Phones", ["Car Phone", "Brick Phone", "Flip Phone", "BlackBerry", "First iPhone", "Foldable Phone"]],
+    ["Out and About", ["Phone Booth", "Pager", "Walkie-Talkie", "CB Radio", "Calling Card", "Satellite Phone"]],
+    ["Messages", ["Telegram", "Telephone Switchboard Operator", "Voicemail", "Text Messaging (T9)", "Emoji", "Video Calling"]] ] },
+  { t: "Computers", e: "💻", d: "Room-size giants to tablets", sim: "computer", w: [
+    ["Room-Size Giants", ["ENIAC", "UNIVAC", "IBM Mainframe", "Punch Cards", "Magnetic Tape Drive", "Cray-1 Supercomputer"]],
+    ["Home Computers", ["Apple II", "Commodore 64", "IBM PC", "Original Macintosh", "Windows 95 PC", "iMac G3"]],
+    ["Laptops", ["Osborne 1", "IBM ThinkPad", "PowerBook", "Netbook", "MacBook Air", "Chromebook"]],
+    ["Tablets & Handhelds", ["Apple Newton", "Palm Pilot", "Pocket PC", "Kindle e-Reader", "iPad", "Surface Tablet"]] ] },
+  { t: "The Internet", e: "🌐", d: "Dial-up screeches to 5G", sim: "internet", w: [
+    ["Getting Online", ["Dial-Up Modem", "AOL CD-ROMs", "DSL", "Cable Internet", "Wi-Fi", "5G"]],
+    ["Email & Chat", ["Early Email", "Chat Rooms", "ICQ", "AOL Instant Messenger", "Skype", "Group Texts"]],
+    ["The Early Web", ["First Website", "Netscape Navigator", "Yahoo! Directory", "GeoCities", "Google Search", "Wikipedia"]],
+    ["Social Media", ["Friendster", "MySpace", "Facebook", "YouTube", "Twitter", "Instagram"]] ] },
+  { t: "Video Games", e: "🎮", d: "Arcades, consoles and handhelds", sim: "game", w: [
+    ["Arcades", ["Pong", "Space Invaders", "Pac-Man", "Asteroids", "Donkey Kong", "Galaga"]],
+    ["Home Consoles", ["Atari 2600", "Nintendo NES", "Sega Genesis", "Sony PlayStation", "Nintendo Wii", "Xbox"]],
+    ["Handhelds", ["Game & Watch", "Game Boy", "Game Boy Color", "Nintendo DS", "PSP", "Nintendo Switch"]],
+    ["Computer Games", ["The Oregon Trail", "Zork", "Solitaire", "Myst", "The Sims", "Minecraft"]] ] },
+  { t: "Music", e: "🎵", d: "Records, tapes, CDs and streaming", sim: "music", w: [
+    ["Records & Radio", ["Gramophone", "Jukebox", "Transistor Radio", "Hi-Fi Stereo", "45 RPM Single", "Record Player"]],
+    ["Tapes", ["8-Track Tape", "Cassette Tape", "Car Tape Deck", "Boombox", "Walkman", "Mixtape"]],
+    ["CDs & MP3s", ["Compact Disc", "Discman", "CD Changer", "Napster", "MP3 Player", "iPod"]],
+    ["Streaming & Speakers", ["Satellite Radio", "Pandora Radio", "Spotify", "Podcasts", "Bluetooth Speaker", "Vinyl Comeback"]] ] },
+  { t: "TV & Video", e: "📺", d: "Rabbit ears to binge-watching", sim: "tv", w: [
+    ["Early TV", ["Black-and-White TV", "Rabbit-Ear Antenna", "Color TV", "TV Remote Control", "TV Guide", "Cable TV"]],
+    ["Recording at Home", ["Betamax", "VCR", "Camcorder", "Video Rental Store", "VHS Rewinder", "TiVo DVR"]],
+    ["Discs", ["LaserDisc", "DVD", "DVDs by Mail", "Portable DVD Player", "Home Theater", "Blu-ray"]],
+    ["Streaming", ["Flat-Screen TV", "Netflix Streaming", "Streaming Stick", "Smart TV", "Binge-Watching", "4K TV"]] ] },
+  { t: "Cameras", e: "📷", d: "Film, instant, digital and phone", sim: "camera", w: [
+    ["Film", ["Box Brownie Camera", "35mm Camera", "Flashcube", "Instamatic", "Slide Projector", "Disposable Camera"]],
+    ["Instant", ["Polaroid Land Camera", "Peel-Apart Instant Film", "Polaroid SX-70", "Polaroid OneStep", "Photo Booth", "Instax"]],
+    ["Digital", ["First Digital Camera", "Point-and-Shoot Digital Camera", "Memory Card", "Webcam", "Digital SLR", "Home Photo Printer"]],
+    ["Phone & Action Cams", ["Camera Phone", "The Selfie", "GoPro", "Dashcam", "Drone Camera", "Portrait Mode"]] ] },
+  { t: "Wearables", e: "⌚", d: "Pocket watches to smart rings", sim: "watch", w: [
+    ["Watches", ["Pocket Watch", "Wind-Up Wristwatch", "Digital LED Watch", "Calculator Watch", "Swatch", "Smartwatch"]],
+    ["Fitness Trackers", ["Pedometer", "Heart Rate Monitor", "Fitbit", "Jawbone UP", "Sleep Tracker", "Smart Ring"]],
+    ["On Your Ears", ["Over-Ear Headphones", "Foam Headphones", "Earbuds", "Bluetooth Headset", "Noise-Canceling Headphones", "Wireless Earbuds"]],
+    ["On Your Eyes", ["3D Glasses", "View-Master", "Virtual Boy", "Google Glass", "VR Headset", "Smart Glasses"]] ] },
+  { t: "Talking Tech", e: "🗣️", d: "Talking toys to voice assistants", sim: "talk", w: [
+    ["Talking Toys", ["Chatty Cathy", "See 'n Say", "Speak & Spell", "Teddy Ruxpin", "Talking Robot Toys", "Talking Alarm Clock"]],
+    ["Phone Assistants", ["Voice Dialing", "Siri", "Google Now", "Cortana", "Google Assistant", "AI Chatbots"]],
+    ["Smart Speakers", ["Amazon Echo", "Alexa", "Google Home", "Echo Dot", "Apple HomePod", "Smart Displays"]],
+    ["Car Voices & GPS", ["Talking Car Dashboard", "OnStar", "Standalone GPS", "Turn-by-Turn Phone Navigation", "Voice-Controlled Car Systems", "CarPlay and Android Auto"]] ] },
+  { t: "Home & Kitchen", e: "🏠", d: "Iceboxes to robot vacuums", sim: "kitchen", w: [
+    ["Kitchen", ["Electric Refrigerator", "Pop-Up Toaster", "Blender", "Microwave Oven", "Crock-Pot", "Air Fryer"]],
+    ["Cleaning", ["Wringer Washer", "Vacuum Cleaner", "Automatic Washing Machine", "Dishwasher", "Dustbuster", "Robot Vacuum"]],
+    ["Comfort", ["Electric Fan", "Electric Blanket", "Window Air Conditioner", "Space Heater", "Lava Lamp", "Waterbed"]],
+    ["Smart Home", ["Garage Door Opener", "The Clapper", "Programmable Thermostat", "Smart Thermostat", "Video Doorbell", "Smart Plugs"]] ] },
+  { t: "Toys & Fads", e: "🧸", d: "Hula hoops to fidget spinners", sim: "pet", w: [
+    ["Electronic Toys", ["Operation", "Lite-Brite", "Simon", "Handheld Electronic Football", "Remote-Control Car", "Laser Tag"]],
+    ["Virtual Pets", ["Tamagotchi", "Giga Pets", "Digimon", "Furby", "Neopets", "Webkinz"]],
+    ["Build & Create", ["Erector Set", "LEGO", "Etch A Sketch", "Easy-Bake Oven", "Spirograph", "Creepy Crawlers"]],
+    ["Crazes", ["Hula Hoop", "Pet Rock", "Rubik's Cube", "Cabbage Patch Kids", "Beanie Babies", "Fidget Spinner"]] ] },
+  { t: "Office & School", e: "🏫", d: "Typewriters to smart boards", sim: "typewriter", w: [
+    ["Writing", ["Typewriter", "Electric Typewriter", "Correction Fluid", "Word Processor", "Dot-Matrix Printer", "Spell Check"]],
+    ["Math", ["Abacus", "Slide Rule", "Adding Machine", "Pocket Calculator", "Graphing Calculator", "Spreadsheet Software"]],
+    ["Copying & Sharing", ["Carbon Paper", "Mimeograph", "Photocopier", "Fax Machine", "Floppy Disk", "USB Flash Drive"]],
+    ["Classroom", ["Chalkboard", "Filmstrip Projector", "Overhead Projector", "TV Cart", "Computer Lab", "Smart Board"]] ] }
+];
+const VISITORS = {
+  dottie: { n: "Dottie", b: "born in the 1940s", e: "👵🏻" },
+  walt: { n: "Walt", b: "born in the 1950s", e: "👴🏼" },
+  linda: { n: "Linda", b: "born in the 1960s", e: "👩🏽" },
+  mike: { n: "Mike", b: "born in the 1970s", e: "🧔🏻" },
+  tina: { n: "Tina", b: "born in the 1980s", e: "👩🏻‍🦰" },
+  jason: { n: "Jason", b: "born in the 1990s", e: "👨🏾" },
+  kayla: { n: "Kayla", b: "born in the 2000s", e: "👱🏼‍♀️" },
+  zoe: { n: "Zoe", b: "born in the 2010s", e: "👧🏽" }
+};
+const WAIT_FACTS = [
+  "The first handheld cell phone call was made in 1973. The phone weighed about 2.5 pounds.",
+  "Early TV remotes were often attached to the TV by a long wire.",
+  "The first website went live in 1991, and it was mostly plain text.",
+  "Kids used to rewind cassette tapes with a pencil to save the batteries.",
+  "The Game Boy came out in 1989 and ran for many hours on 4 AA batteries.",
+  "Before photocopiers, offices made copies with carbon paper or a hand-cranked mimeograph."
+];
+
+// ---------------- state ----------------
+const S = { door: null, wing: null, gadget: "", report: null, used: [], customDoor: null, sim: null, simStop: null, long: false, img: null };
+
+// ---------------- banner: real archive photos (Wikimedia Commons) ----------------
+const BANNER = ["rotary dial telephone", "Sony Walkman", "Nintendo Game Boy", "Commodore 64", "Polaroid SX-70", "Motorola DynaTAC"];
+(async function banner() {
+  const tiles = [...document.querySelectorAll("#banner .tile")];
+  const credits = [];
+  await Promise.all(BANNER.map(async (q, i) => {
+    try {
+      const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch="
+        + encodeURIComponent(q + " filetype:bitmap") + "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=420";
+      const d = await (await fetch(u)).json();
+      const pages = Object.values((d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+      for (const p of pages) {
+        const ii = (p.imageinfo || [])[0]; if (!ii || !ii.thumburl) continue;
+        const m = ii.extmetadata || {};
+        const lic = String((m.LicenseShortName && m.LicenseShortName.value) || "");
+        if (!/cc|public domain|pd/i.test(lic)) continue;
+        if (ii.width < 300 || ii.height > ii.width * 1.4) continue;
+        const who = String((m.Artist && m.Artist.value) || "Unknown").replace(/<[^>]*>/g, "").trim().slice(0, 50);
+        tiles[i].innerHTML = `<img src="${esc(ii.thumburl)}" alt="" title="${esc(who + ", " + lic + ", Wikimedia Commons")}" loading="lazy">`;
+        credits[i] = `<a href="${esc(ii.descriptionurl)}" target="_blank" rel="noopener" style="color:#7d8aa8">${esc(who)}</a> (${esc(lic)})`;
+        break;
+      }
+    } catch (e) {}
+  }));
+  const c = credits.filter(Boolean);
+  if (c.length) $("bannerCredit").innerHTML = "Banner photos from Wikimedia Commons: " + c.join(", ");
+})();
+
+// ---------------- voices ----------------
+let voiceOn = true;
+$("voiceSw").onclick = () => { voiceOn = !voiceOn; $("voiceSw").classList.toggle("on", voiceOn); $("voiceSw").setAttribute("aria-pressed", voiceOn); if (!voiceOn) stopAudio(); };
+const A = { audio: null, token: 0, paused: false, queue: [], idx: 0, browser: false };
+function stopAudio() {
+  A.token++; A.paused = false; $("pauseBtn").textContent = "⏸ Pause";
+  if (A.audio) { A.audio.pause(); A.audio = null; }
+  try { speechSynthesis.cancel(); } catch (e) {}
+}
+async function getAudio(text, voice) {
+  const r = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, voice }) });
+  if (!r.ok) throw new Error("voice " + r.status);
+  const j = await r.json(); if (!j.audio) throw new Error("no audio");
+  return "data:audio/mpeg;base64," + j.audio;
+}
+function browserSay(text, tok) {
+  return new Promise(done => {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.rate = 0.98;
+      u.onend = u.onerror = () => done();
+      if (tok !== A.token) return done();
+      speechSynthesis.speak(u);
+    } catch (e) { done(); }
+  });
+}
+async function playOne(text, voice, tok) {
+  text = plain(text).trim(); if (!text || tok !== A.token) return;
+  let src = null;
+  try { src = await getAudio(text, voice); } catch (e) { src = null; }
+  if (tok !== A.token) return;
+  if (!src) { A.browser = true; return browserSay(text, tok); }
+  await new Promise(done => {
+    const a = new Audio(src); A.audio = a;
+    a.onended = a.onerror = () => done();
+    a.play().catch(() => done());
+    const watch = setInterval(() => { if (tok !== A.token) { clearInterval(watch); a.pause(); done(); } }, 200);
+    a.addEventListener("ended", () => clearInterval(watch));
+  });
+}
+async function playList(list) { // list of [text, voice]
+  if (!voiceOn) return;
+  stopAudio(); const tok = A.token; A.queue = list;
+  for (let i = 0; i < list.length; i++) { A.idx = i; if (tok !== A.token) return; await playOne(list[i][0], list[i][1], tok); }
+}
+$("stopBtn").onclick = stopAudio;
+$("pauseBtn").onclick = () => {
+  if (A.audio) { if (A.paused) { A.audio.play(); A.paused = false; $("pauseBtn").textContent = "⏸ Pause"; } else { A.audio.pause(); A.paused = true; $("pauseBtn").textContent = "▶ Resume"; } }
+  else { try { if (A.paused) { speechSynthesis.resume(); A.paused = false; $("pauseBtn").textContent = "⏸ Pause"; } else { speechSynthesis.pause(); A.paused = true; $("pauseBtn").textContent = "▶ Resume"; } } catch (e) {} }
+};
+$("restartBtn").onclick = () => { if (S.report) playList(tourList()); };
+$("tourBtn").onclick = () => { if (S.report) playList(tourList()); };
+$("closeBtn").onclick = () => { stopAudio(); stopSim(); show(S.wing != null || S.customWing ? "wingView" : "lobby"); };
+$("homeBtn").onclick = () => { stopAudio(); stopSim(); S.door = null; S.wing = null; S.customDoor = null; S.customWing = null; show("lobby"); };
+function tourList() {
+  const R = S.report; if (!R) return [];
+  const L = [[`Welcome to the ${R.name} exhibit. ${R.tagline}`, "guide"],
+    ["Before it. " + R.before, "guide"], ["How it worked. " + R.how, "guide"],
+    ["Impact on society. " + R.society, "guide"], ["Impact on culture. " + R.culture, "guide"], ["After it. " + R.after, "guide"]];
+  (R.guestbook || []).forEach(m => L.push([m.memory, m.visitor]));
+  return L;
+}
+
+// ---------------- navigation ----------------
+function show(id) {
+  ["lobby", "doorView", "wingView", "exhibit"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function curDoor() { return S.customDoor || DOORS[S.door]; }
+function renderDoors() {
+  $("doors").innerHTML = DOORS.map((d, i) => `<button class="tileBtn" type="button" data-i="${i}"><span class="em">${d.e}</span><span class="nm">${esc(d.t)}</span><span class="ds">${esc(d.d)}</span></button>`).join("");
+  $("doors").querySelectorAll("button").forEach(b => b.onclick = () => { S.door = +b.dataset.i; S.customDoor = null; openDoor(); });
+}
+function crumbs(level) {
+  const d = curDoor(); const parts = [`<button type="button" data-go="lobby">Lobby</button>`];
+  if (level >= 2) parts.push(`› <button type="button" data-go="door">${esc(d.t)}</button>`);
+  return parts.join(" ");
+}
+function wireCrumbs(el) { el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { stopSim(); if (b.dataset.go === "lobby") { show("lobby"); } else openDoor(); }); }
+function openDoor() {
+  const d = curDoor();
+  $("doorCrumbs").innerHTML = crumbs(1); wireCrumbs($("doorCrumbs"));
+  $("doorTitle").textContent = d.e + " " + d.t;
+  $("doorBlurb").textContent = d.d || "";
+  $("wings").innerHTML = d.w.map((w, i) => `<button class="tileBtn" type="button" data-i="${i}"><span class="nm">${esc(w[0])}</span><span class="ds">${esc(w[1].slice(0, 3).join(", "))}…</span></button>`).join("");
+  $("wings").querySelectorAll("button").forEach(b => b.onclick = () => { S.wing = +b.dataset.i; S.customWing = null; openWing(); });
+  $("ownWingEx").textContent = "Examples: " + (d.t === "Phones" ? "Phone Accessories, Famous Ringtones" : "anything in " + d.t + " we missed");
+  $("ownWing").value = ""; $("doorErr").classList.add("hidden");
+  show("doorView");
+}
+function curWing() { const d = curDoor(); return S.customWing || (d && S.wing != null ? d.w[S.wing] : null); }
+function openWing() {
+  const d = curDoor(), w = curWing();
+  $("wingCrumbs").innerHTML = crumbs(2); wireCrumbs($("wingCrumbs"));
+  $("wingTitle").textContent = w[0];
+  $("gadgets").innerHTML = w[1].map(g => `<button class="tileBtn" type="button" data-g="${esc(g)}"><span class="nm">${esc(g)}</span></button>`).join("");
+  $("gadgets").querySelectorAll("button").forEach(b => b.onclick = () => openExhibit(b.dataset.g));
+  $("ownGadgetEx").textContent = "Examples: any " + w[0].toLowerCase() + " gadget not listed, like a brand or model you remember";
+  $("ownGadget").value = "";
+  show("wingView");
+}
+renderDoors();
+
+async function api(body) {
+  const r = await fetch("/api/museum", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 402) throw new Error("Members only");
+  if (!r.ok) throw new Error(j.error || j.message || "Something went wrong. Please try again.");
+  return j;
+}
+function err(id, msg) { const e = $(id); e.textContent = msg; e.classList.remove("hidden"); }
+
+$("ownDoorGo").onclick = async () => {
+  const v = $("ownDoor").value.trim(); if (!v) return;
+  $("lobbyErr").classList.add("hidden");
+  const b = $("ownDoorGo"); b.disabled = true; b.textContent = "Opening…";
+  try {
+    const j = await api({ action: "door", door: v });
+    if (j.notGadget) throw new Error(j.message || "Try a kind of technology, like Radios or Calculators.");
+    S.customDoor = { t: j.title || v, e: j.emoji || "🚪", d: j.blurb || "", sim: j.sim, w: (j.wings || []).slice(0, 4).map(w => [w.name, (w.items || []).slice(0, 6)]) };
+    S.door = null; openDoor();
+  } catch (e) { err("lobbyErr", e.message); }
+  b.disabled = false; b.textContent = "Open the Door";
+};
+$("ownWingGo").onclick = async () => {
+  const v = $("ownWing").value.trim(); if (!v) return;
+  const b = $("ownWingGo"); b.disabled = true; b.textContent = "Opening…";
+  try {
+    const j = await api({ action: "wing", door: curDoor().t, sub: v });
+    if (j.notGadget) throw new Error(j.message || "Try a kind of gadget.");
+    S.customWing = [j.name || v, (j.items || []).slice(0, 6)]; openWing();
+  } catch (e) { err("doorErr", e.message); }
+  b.disabled = false; b.textContent = "Open the Wing";
+};
+$("ownGadgetGo").onclick = () => { const v = $("ownGadget").value.trim(); if (v) openExhibit(v); };
+[["ownDoor", "ownDoorGo"], ["ownWing", "ownWingGo"], ["ownGadget", "ownGadgetGo"]].forEach(([i, b]) => $(i).addEventListener("keydown", e => { if (e.key === "Enter") $(b).click(); }));
+
+// ---------------- exhibit ----------------
+async function openExhibit(name, opts) {
+  opts = opts || {};
+  stopAudio(); stopSim();
+  S.gadget = name; S.report = null; S.used = []; S.long = false; S.img = null;
+  show("exhibit");
+  const fact = WAIT_FACTS[Math.floor(Math.random() * WAIT_FACTS.length)];
+  $("exCard").innerHTML = `<div class="waitBox"><span class="hg"></span><div>Rolling the <b>${esc(name)}</b> exhibit out of storage…</div><div class="fact">💡 ${esc(fact)}</div></div>`;
+  try {
+    const d = curDoor();
+    const j = await api({ action: "report", gadget: name, door: d ? d.t : "", sub: curWing() ? curWing()[0] : "" });
+    if (j.notGadget) { $("exCard").innerHTML = `<p>${esc(j.message || "That one isn't in the museum. Try another gadget.")}</p><button class="btn" type="button" onclick="$('closeBtn').click()">Back</button>`; return; }
+    S.report = j; S.used = (j.guestbook || []).map(m => m.visitor);
+    renderExhibit();
+    loadPhoto();
+  } catch (e) {
+    $("exCard").innerHTML = `<div class="err">${esc(e.message)}</div><div class="row" style="margin-top:12px"><button class="btn" type="button" id="retryBtn">Try Again</button></div>`;
+    $("retryBtn").onclick = () => openExhibit(name);
+  }
+}
+function memHTML(m) {
+  const v = VISITORS[m.visitor] || { n: m.visitor, b: "", e: "🙂" };
+  return `<div class="mem"><button class="play noprint" type="button" data-v="${esc(m.visitor)}" data-t="${esc(plain(m.memory))}">🔊</button>
+    <div class="who"><div class="av">${v.e}</div><div><div class="nm">${esc(v.n)}</div><div class="yr">${esc(v.b)}</div></div></div><p>“${md(m.memory)}”</p></div>`;
+}
+function sec(id, icon, title, body) {
+  return `<div class="sec" id="sec-${id}"><h3>${icon} ${title}<button class="hear noprint" type="button" data-sec="${id}">🔊 Hear</button></h3>${body}</div>`;
+}
+function renderExhibit() {
+  const R = S.report, d = curDoor(), w = curWing();
+  const where = [d && d.t, w && w[0]].filter(Boolean).join(" › ");
+  $("exCard").innerHTML = `
+    <div class="hero">
+      <div class="photoBox"><div class="photoFrame" id="photoFrame"><span class="busy"><span class="hg hg-sm"></span>Finding a real photo…</span></div><div class="photoCredit" id="photoCredit"></div><div class="photoBtns noprint" id="photoBtns"></div></div>
+      <div class="plaque">
+        <span class="arrived">Arrived: ${esc(R.arrived || "")}</span>
+        <h2>${esc(R.name || S.gadget)}</h2>
+        <p class="tagline">${md(R.tagline)}</p>
+        ${where ? `<div class="where">You are in: ${esc(where)}</div>` : ""}
+        ${sec("before", "⏪", "Before It", paras(R.before))}
+      </div>
+    </div>
+    ${sec("how", "⚙️", "How It Worked", paras(R.how) + ((R.terms || []).length ? `<div class="terms"><b>Plain-English words</b>${R.terms.map(t => `<div><b>${esc(t.term)}:</b> ${esc(t.plain)}</div>`).join("")}</div>` : ""))}
+    <div class="two">${sec("society", "👨‍👩‍👧", "Impact on Society", paras(R.society))}${sec("culture", "🎬", "Impact on Culture", paras(R.culture))}</div>
+    ${sec("after", "⏩", "After It", paras(R.after))}
+    <div class="sec"><h3>🕰️ Evolution Timeline</h3><div class="timeline">${(R.timeline || []).map(t => `<div class="tl"><div class="yr">${esc(t.year)}</div><div class="ev">${md(t.event)}</div></div>`).join("")}</div></div>
+    <div class="sec"><h3>📖 Museum Guestbook</h3><div class="gbNote">Memories from our AI museum visitors (made-up characters, not real people)</div><div class="gb" id="gb">${(R.guestbook || []).map(memHTML).join("")}</div>
+      <div class="row noprint" style="margin-top:10px"><button class="btn alt sm" type="button" id="moreMem" ${S.used.length >= 4 ? "disabled" : ""}>${S.used.length >= 4 ? "That's 4 memories. Thanks for visiting the guestbook!" : "📝 More Memories"}</button></div></div>
+    <div class="sec noprint"><h3>🕹️ Try It</h3><div class="sim" id="simBox"></div></div>
+    <div class="sec noprint"><h3>🚪 Related Exhibits</h3><div class="related">${(R.related || []).map(x => `<button type="button" data-g="${esc(x.name)}"><b>${esc(x.name)}</b><span>${esc(x.why || "")}</span></button>`).join("")}</div></div>
+    <div class="sec ask noprint"><h3>🎩 Ask Mr. Paul</h3>
+      <div class="note">Examples: Why was it so big? How did people fix it? What did kids think of it?</div>
+      <div class="row" style="margin-top:6px"><input class="txt" id="askIn" type="text" maxlength="500" autocomplete="off"><button class="btn" type="button" id="askGo">Ask</button></div>
+      <div id="askOut"></div></div>
+    <div class="sec noprint"><h3>📋 Take It With You</h3>
+      <div class="actions">
+        ${S.long ? "" : `<button class="btn orange" type="button" id="dblBtn">📜 Double the Detail</button>`}
+        <button class="btn alt" type="button" id="copyBtn">📋 Copy Report</button>
+        <button class="btn alt" type="button" id="printBtn">⬇️ Download / Print</button>
+        <button class="btn alt" type="button" id="aiBtn">🔍 Copy for Another AI</button>
+      </div>
+      <div id="aiBox" class="hidden" style="margin-top:10px"><div class="note">Paste this into ChatGPT, Gemini or another AI for another perspective and more pictures.</div><pre class="prompt" id="aiTxt"></pre></div>
+    </div>`;
+  // wire up
+  $("exCard").querySelectorAll(".hear").forEach(b => b.onclick = () => { const k = b.dataset.sec; playList([[(k === "how" ? R.how : R[k]), "guide"]]); });
+  wireMem($("gb"));
+  $("moreMem").onclick = moreMemories;
+  $("exCard").querySelectorAll(".related button").forEach(b => b.onclick = () => { S.customWing = null; openExhibit(b.dataset.g); });
+  $("askGo").onclick = () => ask($("askIn").value);
+  $("askIn").addEventListener("keydown", e => { if (e.key === "Enter") ask($("askIn").value); });
+  if ($("dblBtn")) $("dblBtn").onclick = doubleDetail;
+  $("copyBtn").onclick = () => copy(reportText(), $("copyBtn"));
+  $("printBtn").onclick = () => window.print();
+  $("aiBtn").onclick = () => { const t = aiPrompt(); $("aiTxt").textContent = t; $("aiBox").classList.remove("hidden"); copy(t, $("aiBtn")); };
+  startSim(R.sim || (d && d.sim) || "computer");
+  if (S.img) paintPhoto();
+}
+function wireMem(root) { root.querySelectorAll(".play").forEach(b => b.onclick = () => playList([[b.dataset.t, b.dataset.v]])); }
+async function moreMemories() {
+  const b = $("moreMem"); b.disabled = true; b.textContent = "Signing the guestbook…";
+  try {
+    const d = curDoor();
+    const j = await api({ action: "memories", gadget: S.report.name || S.gadget, door: d ? d.t : "", exclude: S.used });
+    const list = j.guestbook || [];
+    if (!list.length) { b.textContent = "Everyone has signed the guestbook!"; return; }
+    S.report.guestbook = (S.report.guestbook || []).concat(list);
+    list.forEach(m => S.used.push(m.visitor));
+    const tmp = document.createElement("div"); tmp.innerHTML = list.map(memHTML).join(""); wireMem(tmp);
+    [...tmp.children].forEach(c => $("gb").appendChild(c));
+    if (voiceOn) playList(list.map(m => [m.memory, m.visitor]));
+    b.textContent = "📝 More Memories"; b.disabled = S.used.length >= 7;
+    if (S.used.length >= 4) { b.textContent = "That's 4 memories. Thanks for visiting the guestbook!"; b.disabled = true; }
+  } catch (e) { b.textContent = "Try again"; b.disabled = false; }
+}
+async function doubleDetail() {
+  const b = $("dblBtn"); b.disabled = true; b.innerHTML = `<span class="hg hg-sm"></span> Pulling more from the archives…`;
+  try {
+    const d = curDoor();
+    const j = await api({ action: "report", gadget: S.report.name || S.gadget, door: d ? d.t : "", sub: curWing() ? curWing()[0] : "", long: true });
+    if (j.notGadget) throw new Error("Try again");
+    const keep = S.report.guestbook;
+    ["before", "how", "terms", "society", "culture", "after", "timeline", "related", "tagline"].forEach(k => { if (j[k]) S.report[k] = j[k]; });
+    S.report.guestbook = keep; S.long = true; stopSim(); renderExhibit();
+  } catch (e) { b.disabled = false; b.textContent = "📜 Double the Detail (try again)"; }
+}
+async function ask(q) {
+  q = String(q || "").trim(); if (!q) return;
+  $("askOut").innerHTML = `<div class="busy"><span class="hg hg-sm"></span>Mr. Paul is thinking…</div>`;
+  try {
+    const j = await api({ action: "ask", gadget: S.report.name || S.gadget, question: q, context: reportText().slice(0, 5500) });
+    const body = j.clarify ? `<p><b>Quick question first:</b> ${md(j.clarify)}</p>` : paras(j.answer);
+    $("askOut").innerHTML = `<div class="ans"><div class="note">You asked: ${esc(q)}</div>${body}<div class="chips">${(j.followups || []).map(f => `<button class="chip" type="button">${esc(f)}</button>`).join("")}</div></div>`;
+    $("askOut").querySelectorAll(".chip").forEach(c => c.onclick = () => { $("askIn").value = c.textContent; ask(c.textContent); });
+    $("askIn").value = "";
+    if (voiceOn) playList([[j.clarify || j.answer, "guide"]]);
+  } catch (e) { $("askOut").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+function reportText() {
+  const R = S.report; if (!R) return "";
+  const out = [`${plain(R.name)} (arrived ${R.arrived})`, plain(R.tagline), "",
+    "BEFORE IT", plain(R.before), "", "HOW IT WORKED", plain(R.how), ...(R.terms || []).map(t => `- ${t.term}: ${t.plain}`), "",
+    "IMPACT ON SOCIETY", plain(R.society), "", "IMPACT ON CULTURE", plain(R.culture), "", "AFTER IT", plain(R.after), "",
+    "EVOLUTION TIMELINE", ...(R.timeline || []).map(t => `${t.year}: ${plain(t.event)}`), "",
+    "MUSEUM GUESTBOOK (AI visitors)", ...(R.guestbook || []).map(m => `${(VISITORS[m.visitor] || {}).n || m.visitor}: ${plain(m.memory)}`), "",
+    "RELATED EXHIBITS: " + (R.related || []).map(x => x.name).join(", "), "", "From The Gadget Museum at nusparklearnwow.com"];
+  return out.join("\n");
+}
+function aiPrompt() {
+  return `I'm exploring the history of the ${plain(S.report.name)} in The Gadget Museum (a Learn...Wow! experience at nusparklearnwow.com). Here's the exhibit. Please give me another perspective: anything important it missed, fun stories, how different people experienced it, and descriptions or links for more pictures of it through the years.\n\n` + reportText();
+}
+function copy(t, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = "✅ Copied!"; setTimeout(() => btn.textContent = o, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done)); else fallbackCopy(t, done);
+}
+function fallbackCopy(t, done) { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) {} a.remove(); }
+
+// ---------------- photos: real archive photo first, AI illustration as backup ----------------
+async function loadPhoto() {
+  const R = S.report;
+  try {
+    const q = encodeURIComponent(R.photo || R.name);
+    const scene = encodeURIComponent(`Exhibit: ${plain(R.name)}. ${plain(R.tagline)}`);
+    const r = await fetch(`/api/images?q=${q}&scene=${scene}`);
+    const j = r.ok ? await r.json() : { images: [] };
+    if (S.report !== R) return;
+    S.img = (j.images && j.images.length) ? { kind: "real", list: j.images, i: 0 } : { kind: "none" };
+  } catch (e) { S.img = { kind: "none" }; }
+  paintPhoto();
+}
+function paintPhoto() {
+  const F = $("photoFrame"), C = $("photoCredit"), B = $("photoBtns"); if (!F) return;
+  const I = S.img;
+  if (I.kind === "real") {
+    const p = I.list[I.i];
+    F.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" onerror="this.parentNode.innerHTML='<span class=note>This photo would not load.</span>'">`;
+    C.innerHTML = `Photo: ${esc(p.credit)}${p.license ? " · " + esc(p.license) : ""} · ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.source)}</a>` : esc(p.source)}`;
+    B.innerHTML = (I.list.length > 1 ? `<button class="btn alt sm" type="button" id="nextPhoto">➡️ Next Photo (${I.i + 1} of ${I.list.length})</button>` : "") + `<button class="btn alt sm" type="button" id="aiImg">🎨 See a Realistic AI Image</button>`;
+  } else if (I.kind === "ai") {
+    F.innerHTML = `<img src="data:${esc(I.type)};base64,${I.data}" alt="AI illustration of ${esc(S.report.name)}"><span class="tag">AI illustration</span>`;
+    C.innerHTML = "AI illustration (not a real photo): made by Gemini to show the kind of gadget, without brand names or logos.";
+    B.innerHTML = I.back ? `<button class="btn alt sm" type="button" id="backReal">📷 Back to the Real Photo</button>` : "";
+  } else {
+    F.innerHTML = `<div class="note" style="padding:20px;text-align:center">No free-to-use archive photo turned up for this one.</div>`;
+    C.innerHTML = "";
+    B.innerHTML = `<button class="btn orange sm" type="button" id="aiImg">🎨 See a Realistic AI Image</button>`;
+  }
+  if ($("nextPhoto")) $("nextPhoto").onclick = () => { I.i = (I.i + 1) % I.list.length; paintPhoto(); };
+  if ($("backReal")) $("backReal").onclick = () => { S.img = I.back; paintPhoto(); };
+  if ($("aiImg")) $("aiImg").onclick = makeAiImage;
+}
+async function makeAiImage() {
+  const prev = S.img, R = S.report;
+  $("photoFrame").innerHTML = `<span class="busy"><span class="hg hg-sm"></span>Making an AI illustration…</span>`;
+  $("photoBtns").innerHTML = "";
+  try {
+    const r = await fetch("/api/aiimage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: R.aiImage || ("A " + plain(R.name) + " in its era, no logos") }) });
+    const j = await r.json();
+    if (!j.data) throw new Error(j.error || "No picture this time.");
+    if (S.report !== R) return;
+    S.img = { kind: "ai", type: j.type, data: j.data, back: prev && prev.kind === "real" ? prev : null };
+  } catch (e) { S.img = prev; paintPhoto(); $("photoCredit").innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; return; }
+  paintPhoto();
+}
+
+// ---------------- Try It: 12 hands-on demos (all generic and original) ----------------
+function stopSim() { if (S.simStop) { try { S.simStop(); } catch (e) {} } S.simStop = null; }
+function startSim(key) {
+  stopSim(); const box = $("simBox"); if (!box) return;
+  const fn = SIMS[key] || SIMS.computer;
+  S.simStop = fn(box) || null;
+}
+const rnd = n => Math.floor(Math.random() * n);
+const SIMS = {
+  phone(box) {
+    const L = { 2: "ABC", 3: "DEF", 4: "GHI", 5: "JKL", 6: "MNO", 7: "PRS", 8: "TUV", 9: "WXY" };
+    const names = [["KLondike", 5], ["BUtterfield", 2], ["PEnnsylvania", 6], ["MUrray Hill", 6], ["TRafalgar", 7]];
+    const pick = names[rnd(names.length)], rest = String(1000 + rnd(9000));
+    const letters = pick[0].slice(0, 2).toUpperCase();
+    const toDigit = ch => Object.keys(L).find(k => L[k].includes(ch));
+    const target = toDigit(letters[0]) + toDigit(letters[1]) + pick[1] + rest;
+    box.innerHTML = `<div class="simTitle">Dial a Rotary Phone</div><div class="simHelp">Call your friend at <b>${pick[0]} ${pick[1]}-${rest}</b>. The first two capital letters stand for numbers: look for them under the holes. Wait for the dial to spin back before the next number!</div>
+      <div class="lcd" id="pDisp">&nbsp;</div><div class="dial" id="dial"><div class="ring" id="ring"></div><div class="stop"></div></div>
+      <div class="row" style="justify-content:center"><button class="btn alt sm" type="button" id="pHang">Hang Up</button></div><div class="ding" id="pMsg"></div>`;
+    const ring = $("ring"); let busy = false, num = "", alive = true;
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].forEach((n, i) => {
+      const ang = (60 + i * 28) * Math.PI / 180;
+      const b = document.createElement("button"); b.type = "button";
+      b.style.left = (50 + 38 * Math.cos(ang)) + "%"; b.style.top = (50 - 38 * Math.sin(ang)) + "%";
+      b.innerHTML = n + (L[n] ? `<small>${L[n]}</small>` : "");
+      b.onclick = () => {
+        if (busy || num.length >= 7) return; busy = true;
+        const steps = n === "0" ? 10 : +n;
+        ring.style.transition = `transform ${steps * 0.09}s ease-out`; ring.style.transform = `rotate(${(steps + 2) * 26}deg)`;
+        setTimeout(() => { if (!alive) return;
+          ring.style.transition = `transform ${steps * 0.12}s linear`; ring.style.transform = "rotate(0)";
+          setTimeout(() => { if (!alive) return;
+            busy = false; num += n; $("pDisp").textContent = num.slice(0, 3) + (num.length > 3 ? "-" + num.slice(3) : "");
+            if (num.length === 7) { $("pMsg").textContent = "Ring… ring…"; setTimeout(() => { if (!alive) return; $("pMsg").textContent = num === target ? "📞 \"Hello?\" You got through! Now that took patience." : "😬 Wrong number! Hang up and try again."; }, 1500); }
+          }, steps * 120);
+        }, steps * 90 + 80);
+      };
+      ring.appendChild(b);
+    });
+    $("pHang").onclick = () => { num = ""; $("pDisp").innerHTML = "&nbsp;"; $("pMsg").textContent = ""; };
+    return () => { alive = false; };
+  },
+  computer(box) {
+    box.innerHTML = `<div class="simTitle">Use a Green-Screen Computer</div><div class="simHelp">Type a command and press Enter. Try <b>HELP</b>, <b>10 PRINT "HELLO"</b> then <b>RUN</b>, or <b>LIST</b>.</div>
+      <div class="term" id="term"><div>LEARN...WOW! PERSONAL COMPUTER</div><div>64K RAM SYSTEM  38911 BYTES FREE</div><div>READY.</div><div id="tLines"></div><div>&gt; <input id="tIn" autocomplete="off" spellcheck="false" aria-label="Type a command"></div></div>`;
+    const prog = {}, out = t => { const d = document.createElement("div"); d.textContent = t; $("tLines").appendChild(d); $("term").scrollTop = 1e6; };
+    $("tIn").addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      const raw = e.target.value.trim(); e.target.value = ""; if (!raw) return; out("> " + raw); const c = raw.toUpperCase();
+      const m = raw.match(/^(\d+)\s+(.*)$/);
+      if (m) { prog[+m[1]] = m[2]; return; }
+      if (c === "HELP") out("COMMANDS: HELP, HELLO, DATE, LIST, RUN, NEW, CLS. TYPE 10 PRINT \"HI\" TO WRITE A PROGRAM.");
+      else if (c === "HELLO") out("HELLO, HUMAN. I CAN COUNT VERY FAST BUT I CANNOT MAKE A SANDWICH.");
+      else if (c === "DATE") out("DATE? I DON'T HAVE A CLOCK. SOME EARLY COMPUTERS ASKED YOU TO TYPE IT IN EVERY TIME.");
+      else if (c === "LIST") { const k = Object.keys(prog).sort((a, b) => a - b); k.length ? k.forEach(n => out(n + " " + prog[n])) : out("NO PROGRAM YET."); }
+      else if (c === "NEW") { Object.keys(prog).forEach(k => delete prog[k]); out("PROGRAM ERASED."); }
+      else if (c === "CLS") $("tLines").innerHTML = "";
+      else if (c === "RUN") {
+        const k = Object.keys(prog).sort((a, b) => a - b); if (!k.length) return out("?NO PROGRAM ERROR");
+        let n = 0; for (const ln of k) { const s = prog[ln]; const p = s.match(/^PRINT\s+"?(.*?)"?$/i); if (p) out(p[1].toUpperCase()); else if (/^GOTO/i.test(s)) { for (let i = 0; i < 6; i++) out((prog[k[0]].match(/^PRINT\s+"?(.*?)"?$/i) || [, "LOOP"])[1].toUpperCase()); out("BREAK (THAT WAS AN ENDLESS LOOP!)"); break; } else out("?SYNTAX ERROR IN " + ln); if (++n > 30) break; }
+        out("READY.");
+      } else if (/^PRINT/i.test(raw)) out((raw.match(/^PRINT\s+"?(.*?)"?$/i) || [, ""])[1].toUpperCase());
+      else out("?SYNTAX ERROR");
+    });
+    setTimeout(() => { try { $("tIn").focus({ preventScroll: true }); } catch (e) {} }, 50);
+  },
+  internet(box) {
+    box.innerHTML = `<div class="simTitle">Go Online with Dial-Up</div><div class="simHelp">Connect the old way. While you're online, nobody can use the home phone!</div>
+      <div class="lcd" id="iStat" style="font-size:24px;min-width:280px">Not connected</div>
+      <div class="row" style="justify-content:center;margin:10px 0"><button class="btn" type="button" id="iGo">📞 Connect</button></div>
+      <canvas id="iCv" width="320" height="180" class="gameCv" style="display:none"></canvas><div class="ding" id="iMsg"></div>`;
+    let timers = [], anim = null; const T = (f, ms) => timers.push(setTimeout(f, ms));
+    $("iGo").onclick = () => {
+      timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(anim); $("iCv").style.display = "none"; $("iMsg").textContent = "";
+      const steps = ["Dialing 555-0142…", "Screeeech! Modems shaking hands…", "Checking your password…", "Connected at 28.8 kbps!"];
+      steps.forEach((s, i) => T(() => $("iStat").textContent = s, i * 1600));
+      if (Math.random() < 0.25) { T(() => { $("iStat").textContent = "Connection lost!"; $("iMsg").textContent = "😩 Someone picked up the phone in the kitchen. Try again!"; }, 4200); return; }
+      T(() => { $("iMsg").textContent = "Loading one picture… go get a snack."; slowPaint(); }, 6600);
+    };
+    function slowPaint() {
+      const cv = $("iCv"), x = cv.getContext("2d"); cv.style.display = "inline-block"; let row = 0;
+      const draw = () => {
+        for (let k = 0; k < 2 && row < 180; k++, row++) {
+          const g = row < 110 ? `hsl(${25 + row / 4},90%,${70 - row / 4}%)` : `hsl(210,50%,${30 - (row - 110) / 6}%)`;
+          x.fillStyle = g; x.fillRect(0, row, 320, 1);
+          if (row > 70 && row < 110) { const r = 40, cy = 110; const w = Math.sqrt(Math.max(0, r * r - (row - cy) ** 2)); x.fillStyle = "#ffdd55"; x.fillRect(160 - w, row, 2 * w, 1); }
+        }
+        if (row < 180) anim = requestAnimationFrame(() => setTimeout(draw, 40)); else $("iMsg").textContent = "🎉 Done! That one photo took about 20 seconds. Today it would load instantly.";
+      };
+      draw();
+    }
+    return () => { timers.forEach(clearTimeout); cancelAnimationFrame(anim); };
+  },
+  game(box) {
+    box.innerHTML = `<div class="simTitle">Play a Retro Arcade-Style Game</div><div class="simHelp">Dodge the falling space rocks. Use the ← → arrow keys or the buttons. An original game in the 8-bit style.</div>
+      <canvas id="gCv" width="320" height="240" class="gameCv"></canvas>
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn alt sm" type="button" id="gL">◀</button><button class="btn sm" type="button" id="gGo">▶ Start</button><button class="btn alt sm" type="button" id="gR">▶</button></div>`;
+    const cv = $("gCv"), x = cv.getContext("2d"); let px = 150, rocks = [], score = 0, lives = 3, run = false, raf = null, t = 0, keys = {};
+    const reset = () => { px = 150; rocks = []; score = 0; lives = 3; t = 0; };
+    const frame = () => {
+      t++; if (keys.l) px -= 4; if (keys.r) px += 4; px = Math.max(0, Math.min(300, px));
+      if (t % Math.max(8, 26 - Math.floor(score / 80)) === 0) rocks.push({ x: rnd(304), y: -16, v: 2 + Math.random() * 2 + score / 400 });
+      x.fillStyle = "#05070f"; x.fillRect(0, 0, 320, 240);
+      for (let i = 0; i < 30; i++) { x.fillStyle = "#334"; x.fillRect((i * 53 + t) % 320, (i * 37) % 240, 2, 2); }
+      x.fillStyle = "#4fd1e8"; x.fillRect(px, 216, 20, 8); x.fillRect(px + 7, 208, 6, 8);
+      x.fillStyle = "#ff9f43";
+      rocks.forEach(r => { r.y += r.v; x.fillRect(r.x, r.y, 16, 16); if (r.y > 200 && r.y < 224 && r.x < px + 20 && r.x + 16 > px) { r.hit = true; lives--; } });
+      rocks = rocks.filter(r => !r.hit && r.y < 250); score++;
+      x.fillStyle = "#a3e635"; x.font = "20px VT323, monospace"; x.fillText("SCORE " + score, 8, 20); x.fillText("SHIPS " + "▲".repeat(Math.max(0, lives)), 214, 20);
+      if (lives <= 0) { run = false; x.fillStyle = "#fff"; x.font = "34px VT323, monospace"; x.fillText("GAME OVER", 100, 120); $("gGo").textContent = "▶ Play Again"; return; }
+      if (run) raf = requestAnimationFrame(frame);
+    };
+    $("gGo").onclick = () => { reset(); run = true; cancelAnimationFrame(raf); frame(); };
+    const kd = e => { if (e.key === "ArrowLeft") { keys.l = true; e.preventDefault(); } if (e.key === "ArrowRight") { keys.r = true; e.preventDefault(); } };
+    const ku = e => { if (e.key === "ArrowLeft") keys.l = false; if (e.key === "ArrowRight") keys.r = false; };
+    window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
+    [["gL", "l"], ["gR", "r"]].forEach(([id, k]) => { const b = $(id); ["pointerdown"].forEach(ev => b.addEventListener(ev, () => keys[k] = true)); ["pointerup", "pointerleave"].forEach(ev => b.addEventListener(ev, () => keys[k] = false)); });
+    x.fillStyle = "#05070f"; x.fillRect(0, 0, 320, 240); x.fillStyle = "#a3e635"; x.font = "26px VT323, monospace"; x.fillText("PRESS START", 104, 125);
+    return () => { run = false; cancelAnimationFrame(raf); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); };
+  },
+  music(box) {
+    const songs = [["Neon Summer Nights", 252], ["Roller Rink Romance", 215], ["Highway Sunset", 301], ["Mall Rat Shuffle", 188], ["Slow Dance in the Gym", 274], ["Arcade Heartbeat", 233], ["Backseat Radio", 206], ["Last Bus Home", 289]];
+    box.innerHTML = `<div class="simTitle">Make a Mixtape</div><div class="simHelp">Fill Side A of a 30-minute cassette for a friend. Go over and your last song gets cut off! (Made-up songs.)</div>
+      <div class="tape"><div class="reel" id="r1"></div><div class="reel" id="r2"></div></div><div class="lcd" id="mTime">00:00 / 30:00</div>
+      <div class="songs" id="songs" style="margin-top:10px"></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" type="button" id="mRec">⏺ Record</button><button class="btn alt sm" type="button" id="mClr">Start Over</button></div><div class="ding" id="mMsg"></div>`;
+    const on = new Set(); const fmt = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    const tot = () => [...on].reduce((a, i) => a + songs[i][1], 0);
+    const draw = () => { $("songs").innerHTML = songs.map((s, i) => `<button type="button" class="${on.has(i) ? "on" : ""}" data-i="${i}">${on.has(i) ? "✅" : "➕"} ${s[0]} <span class="note">${fmt(s[1])}</span></button>`).join(""); $("songs").querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i; on.has(i) ? on.delete(i) : on.add(i); draw(); }); $("mTime").textContent = fmt(tot()) + " / 30:00"; };
+    draw(); let tm = null;
+    $("mRec").onclick = () => { if (!on.size) return; $("r1").classList.add("spin"); $("r2").classList.add("spin"); $("mMsg").textContent = "Recording… hit Pause at just the right moment!"; clearTimeout(tm);
+      tm = setTimeout(() => { $("r1").classList.remove("spin"); $("r2").classList.remove("spin"); const t = tot(); $("mMsg").textContent = t > 1800 ? "✂️ Oops! The tape ran out and your last song got cut off." : t > 1680 ? "🎉 Perfect fit! Your friend is going to love it." : "📼 Nice! You've got " + fmt(1800 - t) + " of empty tape left. Add another song?"; }, 3000); };
+    $("mClr").onclick = () => { on.clear(); draw(); $("mMsg").textContent = ""; };
+    return () => clearTimeout(tm);
+  },
+  tv(box) {
+    const shows = { 2: "Cowboy Matinee", 3: "Cartoon Corner", 4: "Evening News", 5: "Game Show Hour", 6: "Wrestling Night", 7: "Family Sitcom", 8: "Weather Report", 9: "Late Movie", 10: "Cooking with Kay", 11: "Science Hour", 12: "Sports Highlights", 13: "Test Pattern" };
+    const best = {}; Object.keys(shows).forEach(k => best[k] = 20 + rnd(140));
+    box.innerHTML = `<div class="simTitle">Tune a Rabbit-Ear TV</div><div class="simHelp">Turn the channel knob, then move the antenna until the picture comes in clear. (Made-up shows.)</div>
+      <div class="tvSet"><div class="tvScreen"><canvas id="tvCv" width="140" height="100"></canvas><div class="tvShow" id="tvShow"></div></div></div>
+      <div style="margin-top:12px"><label class="note">Antenna: <input type="range" id="tvAnt" min="0" max="180" value="90" style="width:220px;vertical-align:middle"></label></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn alt sm" type="button" id="tvDn">◀ Channel</button><span class="lcd" id="tvCh" style="min-width:70px;font-size:24px">2</span><button class="btn alt sm" type="button" id="tvUp">Channel ▶</button></div>`;
+    let ch = 2, raf = null, alive = true; const cv = $("tvCv"), x = cv.getContext("2d"), img = x.createImageData(140, 100);
+    const clarity = () => Math.max(0, 1 - Math.abs(+$("tvAnt").value - best[ch]) / 60);
+    const loop = () => { if (!alive) return; const c = clarity(); for (let i = 0; i < img.data.length; i += 4) { const v = rnd(255); img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; } x.putImageData(img, 0, 0); cv.style.opacity = 1 - c * 0.95; $("tvShow").style.opacity = c; raf = requestAnimationFrame(() => setTimeout(loop, 60)); };
+    const setCh = d => { ch = ((ch - 2 + d + 12) % 12) + 2; $("tvCh").textContent = ch; $("tvShow").textContent = "Channel " + ch + ": " + shows[ch]; };
+    $("tvUp").onclick = () => setCh(1); $("tvDn").onclick = () => setCh(-1); setCh(0); loop();
+    return () => { alive = false; cancelAnimationFrame(raf); };
+  },
+  camera(box) {
+    const scenes = ["🏖️", "🎂", "🐶", "🌄", "🎡", "👨‍👩‍👧", "🏈", "🎄", "🦆", "🚗"];
+    box.innerHTML = `<div class="simTitle">Shoot a Roll of Film</div><div class="simHelp">You only get 12 shots, you can't see them until they're developed, and you must wind the film after every picture!</div>
+      <div class="viewfinder" id="vf"></div><div class="lcd" id="cLeft" style="margin-top:10px">12 shots left</div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" type="button" id="cSnap">📸 Click</button><button class="btn alt" type="button" id="cWind">↻ Wind Film</button><button class="btn orange sm" type="button" id="cDev">Send to the Photo Lab</button></div>
+      <div class="ding" id="cMsg"></div><div class="prints" id="prints"></div>`;
+    let left = 12, wound = true, shots = [], sc = 0, tm = null, rot = setInterval(() => { sc = (sc + 1) % scenes.length; $("vf").textContent = scenes[sc]; }, 1400); $("vf").textContent = scenes[0];
+    $("cSnap").onclick = () => { if (!left) return $("cMsg").textContent = "The roll is full! Send it to the lab."; if (!wound) return $("cMsg").textContent = "Click! Nothing happened. Wind the film first."; shots.push(scenes[sc]); left--; wound = false; $("cLeft").textContent = left + " shots left"; $("cMsg").textContent = "Click! Did your eyes close? You won't know for a week."; };
+    $("cWind").onclick = () => { wound = true; $("cMsg").textContent = "Zzzzt. Film wound."; };
+    $("cDev").onclick = () => { if (!shots.length) return; $("cMsg").textContent = "Waiting for your prints… (in real life, about a week!)"; clearTimeout(tm);
+      tm = setTimeout(() => { $("prints").innerHTML = shots.map((s, i) => `<div class="${Math.random() < 0.3 ? "blur" : ""}">${s}${Math.random() < 0.15 ? '<span style="position:absolute;left:2px;top:2px;font-size:22px">👍</span>' : ""}</div>`).join(""); $("cMsg").textContent = "📬 Your prints are back! Some are blurry, and one has a thumb in it. That was part of the fun."; shots = []; left = 12; wound = true; $("cLeft").textContent = "12 shots left"; }, 3500); };
+    return () => { clearInterval(rot); clearTimeout(tm); };
+  },
+  watch(box) {
+    box.innerHTML = `<div class="simTitle">Use a Calculator Watch</div><div class="simHelp">Switch between telling time and doing math on your wrist, with buttons smaller than a pencil eraser!</div>
+      <div class="watchFace"><div class="lcd" id="wD" style="min-width:200px">--:--</div><div class="wkeys" id="wK"></div></div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt sm" type="button" id="wMode">Mode: Time</button></div>`;
+    let mode = "time", entry = "", acc = null, op = null;
+    const keys = ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "C", "0", "=", "+"];
+    $("wK").innerHTML = keys.map(k => `<button type="button">${k}</button>`).join("");
+    const disp = t => $("wD").textContent = t;
+    const calc = (a, b, o) => o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : b === 0 ? NaN : a / b;
+    const tick = () => { if (mode === "time") { const d = new Date(); disp(d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })); } };
+    const iv = setInterval(tick, 1000); tick();
+    $("wK").querySelectorAll("button").forEach(b => b.onclick = () => {
+      if (mode !== "calc") return; const k = b.textContent;
+      if (/\d/.test(k)) { if (entry.length < 8) entry += k; disp(entry); }
+      else if (k === "C") { entry = ""; acc = null; op = null; disp("0"); }
+      else if (k === "=") { if (op && entry) { acc = calc(acc, +entry, op); disp(isFinite(acc) ? String(+acc.toFixed(4)).slice(0, 9) : "ERROR"); entry = ""; op = null; } }
+      else { if (entry) { acc = acc == null || !op ? +entry : calc(acc, +entry, op); entry = ""; } op = k; disp(String(acc == null ? 0 : +acc.toFixed(4)).slice(0, 9)); }
+    });
+    $("wMode").onclick = () => { mode = mode === "time" ? "calc" : "time"; $("wMode").textContent = "Mode: " + (mode === "time" ? "Time" : "Calculator"); if (mode === "calc") { entry = ""; acc = null; op = null; disp("0"); } else tick(); };
+    return () => clearInterval(iv);
+  },
+  talk(box) {
+    const words = ["phone", "radio", "laser", "robot", "pixel", "cable", "rocket", "camera", "button", "screen"];
+    box.innerHTML = `<div class="simTitle">Play a Talking Spelling Toy</div><div class="simHelp">Press Say It, listen, then type the word. In the late 1970s, a toy that could talk felt like magic.</div>
+      <div class="ledTxt" id="sD">READY</div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn orange" type="button" id="sSay">🔊 Say It</button><input class="txt" id="sIn" type="text" maxlength="12" autocomplete="off" style="max-width:200px;flex:0 1 200px" aria-label="Type the spelling"><button class="btn" type="button" id="sChk">Enter</button></div>
+      <div class="note" id="sScore" style="margin-top:8px">Score: 0</div>`;
+    let w = words[rnd(words.length)], score = 0;
+    const say = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 0.8; u.pitch = 0.6; speechSynthesis.speak(u); } catch (e) {} };
+    $("sSay").onclick = () => { $("sD").textContent = "SPELL…"; say("Spell " + w); };
+    const chk = () => { const v = $("sIn").value.trim().toLowerCase(); if (!v) return; if (v === w) { score++; $("sD").textContent = "CORRECT!"; say("That is correct. Now spell " + (w = words[rnd(words.length)])); } else { $("sD").textContent = "WRONG"; say("Wrong. Try again. Spell " + w); } $("sIn").value = ""; $("sScore").textContent = "Score: " + score; };
+    $("sChk").onclick = chk; $("sIn").addEventListener("keydown", e => { if (e.key === "Enter") chk(); });
+    return () => { try { speechSynthesis.cancel(); } catch (e) {} };
+  },
+  kitchen(box) {
+    box.innerHTML = `<div class="simTitle">Run a Microwave Oven</div><div class="simHelp">Type a cooking time and press Start. Before microwaves, warming leftovers meant the stove or the oven.</div>
+      <div class="micro"><div class="win" id="kW"><span>🍿</span></div><div><div class="lcd" id="kD" style="min-width:120px;font-size:26px">0:00</div><div class="mkeys" id="kK" style="margin-top:8px"></div></div></div><div class="ding" id="kMsg"></div>`;
+    let entry = "", left = 0, iv = null;
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "+30", "0", "Start", "Stop", "Popcorn", "Clear"];
+    $("kK").innerHTML = keys.map(k => `<button type="button">${k}</button>`).join("");
+    const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    const show = () => $("kD").textContent = iv ? fmt(left) : (entry ? fmt(Math.min(5999, (+entry.slice(0, -2) || 0) * 60 + (+entry.slice(-2) || 0))) : "0:00");
+    const start = secs => { clearInterval(iv); left = secs; if (!left) return; $("kW").classList.add("on"); $("kMsg").textContent = "Hmmmmmm…"; iv = setInterval(() => { left--; show(); if (left <= 0) { clearInterval(iv); iv = null; $("kW").classList.remove("on"); $("kMsg").textContent = "BEEP! BEEP! BEEP! Careful, it's hot!"; entry = ""; } }, 1000); show(); };
+    $("kK").querySelectorAll("button").forEach(b => b.onclick = () => {
+      const k = b.textContent;
+      if (/^\d$/.test(k)) { if (!iv && entry.length < 4) entry += k; show(); }
+      else if (k === "+30") start((iv ? left : 0) + 30);
+      else if (k === "Start") { if (!iv && entry) start(Math.min(5999, (+entry.slice(0, -2) || 0) * 60 + (+entry.slice(-2) || 0))); }
+      else if (k === "Popcorn") start(150);
+      else { clearInterval(iv); iv = null; $("kW").classList.remove("on"); entry = ""; left = 0; show(); $("kMsg").textContent = ""; }
+    });
+    return () => clearInterval(iv);
+  },
+  pet(box) {
+    box.innerHTML = `<div class="simTitle">Raise a Virtual Pet</div><div class="simHelp">Keep your pocket pet fed, happy, rested and clean. Kids in the 1990s carried these everywhere, even to school!</div>
+      <div class="petBox" id="petE">🥚</div><div class="note" id="petAge">Your egg is hatching…</div>
+      <div class="meters" id="petM"></div>
+      <div class="row" style="justify-content:center"><button class="btn sm" type="button" data-a="food">🍙 Feed</button><button class="btn sm" type="button" data-a="fun">🎾 Play</button><button class="btn sm" type="button" data-a="rest">💤 Sleep</button><button class="btn sm" type="button" data-a="clean">🧽 Clean</button></div><div class="ding" id="petMsg"></div>`;
+    const P = { food: 80, fun: 80, rest: 80, clean: 80 }, label = { food: "Full", fun: "Happy", rest: "Rested", clean: "Clean" }; let age = 0, iv;
+    const draw = () => { $("petM").innerHTML = Object.keys(P).map(k => `<div>${label[k]}<div class="meter"><i style="width:${P[k]}%;background:${P[k] < 25 ? "var(--red)" : "var(--lime)"}"></i></div></div>`).join(""); $("petE").textContent = age < 3 ? "🥚" : age < 12 ? "🐣" : age < 30 ? "🐥" : "🐓"; if (P.clean < 30) $("petE").textContent += "💩"; };
+    box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; P[a] = Math.min(100, P[a] + 30); if (a === "fun") P.rest = Math.max(0, P.rest - 8); if (a === "food") P.clean = Math.max(0, P.clean - 10); $("petMsg").textContent = { food: "Yum!", fun: "Wheee!", rest: "Zzz…", clean: "Squeaky clean!" }[a]; draw(); });
+    iv = setInterval(() => {
+      age++; Object.keys(P).forEach(k => P[k] = Math.max(0, P[k] - (3 + rnd(4)))); draw();
+      $("petAge").textContent = "Age: " + age + " pet-hours";
+      if (Object.values(P).some(v => v === 0)) { clearInterval(iv); $("petMsg").textContent = "😢 Your pet needed more care and went to the pet doctor. Press any button to hatch a new one."; box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => startSim("pet")); }
+    }, 2500);
+    draw(); return () => clearInterval(iv);
+  },
+  typewriter(box) {
+    box.innerHTML = `<div class="simTitle">Type on a Manual Typewriter</div><div class="simHelp">No delete key! When you hear the bell, push the carriage return. You get 3 strips of correction tape.</div>
+      <div class="paper" id="twP"></div><div class="ding" id="twD"></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><input class="txt" id="twIn" type="text" autocomplete="off" spellcheck="false" style="max-width:320px" aria-label="Type here"><button class="btn alt sm" type="button" id="twRet">⏎ Carriage Return</button><button class="btn alt sm" type="button" id="twFix">Correction Tape (3)</button></div>`;
+    const W = 40; let lines = [""], fixes = 3;
+    const draw = () => { $("twP").textContent = lines.join("\n") + "▌"; };
+    $("twIn").addEventListener("input", e => {
+      const v = e.target.value; e.target.value = "";
+      for (const ch of v) { const cur = lines[lines.length - 1]; if (cur.length >= W) { $("twD").textContent = "Clunk! The carriage is stuck. Push Carriage Return."; break; } lines[lines.length - 1] += ch; if (lines[lines.length - 1].length === W - 5) $("twD").textContent = "🔔 DING! 5 spaces left on this line."; }
+      draw();
+    });
+    $("twIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("twRet").click(); } if (e.key === "Backspace") { e.preventDefault(); $("twD").textContent = "No delete key on a typewriter! Try the correction tape."; } });
+    $("twRet").onclick = () => { if (lines.length >= 8) lines.shift(); lines.push(""); $("twD").textContent = "Ka-chunk! New line."; draw(); $("twIn").focus(); };
+    $("twFix").onclick = () => { const cur = lines[lines.length - 1]; if (!fixes || !cur) return; lines[lines.length - 1] = cur.slice(0, -1); fixes--; $("twFix").textContent = "Correction Tape (" + fixes + ")"; $("twD").textContent = fixes ? "Fixed! Careful, the tape runs out." : "That was your last strip of correction tape!"; draw(); };
+    draw();
+  }
+};
+</script>
+</body>
+</html>
