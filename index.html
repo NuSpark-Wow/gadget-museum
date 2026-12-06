@@ -220,6 +220,15 @@ input.txt:focus,textarea.txt:focus{outline:none;border-color:var(--cyan)}
 .mem b,.mem strong{color:#7a3d00}
 .mem .play{position:absolute;right:10px;top:10px;background:#2a2418;color:#fdf6e3;border:0;border-radius:999px;padding:4px 10px;font-size:13px}
 .gbNote{font-size:12px;color:var(--muted);margin:6px 0 10px}
+.kidRow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:820px){.kidRow{grid-template-columns:1fr}}
+.kidBox{background:#fff6dd;color:#2a2418;border-radius:14px;padding:14px 16px;border-top:5px solid var(--orange)}
+.kidBox h3{color:#b35a00!important}
+.kidBox h3 .hear{background:#2a2418!important;color:#fff6dd!important;border:0!important}
+.kidBox p{font-size:17px;line-height:1.6}
+.didBox{background:#101a30;border-radius:14px;padding:14px 16px;border-top:5px solid var(--lime)}
+.didBox h3{color:var(--lime)!important}
+.didBox ol{margin:0;padding-left:22px}.didBox li{margin:6px 0}
 .related{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:820px){.related{grid-template-columns:repeat(2,1fr)}}
 .related button{background:var(--panel2);border:2px solid var(--line);border-radius:14px;color:var(--ink);padding:12px;text-align:left}
@@ -454,32 +463,28 @@ const WAIT_FACTS = [
 const S = { door: null, wing: null, gadget: "", report: null, used: [], customDoor: null, sim: null, simStop: null, long: false, img: null };
 
 // ---------------- banner: real archive photos (Wikimedia Commons) ----------------
-const BANNER = ["rotary dial telephone", "Sony Walkman", "Nintendo Game Boy", "Commodore 64", "Polaroid SX-70", "Motorola DynaTAC"];
+// Six hand-picked, free-to-use photos (exact Wikimedia Commons files, credits shown under the banner)
+const BANNER = ["File:Grey rotary dial telephone.jpg", "File:Walkman TPS-L2.jpg", "File:Original Game Boy.jpg", "File:Commodore-64-Computer-FL.jpg", "File:Polaroid SX-70 (4462345243).jpg", "File:Motorola DynaTAC 8000X.png"];
 (async function banner() {
   const tiles = [...document.querySelectorAll("#banner .tile")];
-  const credits = [];
-  await Promise.all(BANNER.map(async (q, i) => {
-    try {
-      const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch="
-        + encodeURIComponent(q + " filetype:bitmap") + "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=420";
-      const d = await (await fetch(u)).json();
-      const pages = Object.values((d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-      for (const p of pages) {
-        const ii = (p.imageinfo || [])[0]; if (!ii || !ii.thumburl) continue;
-        const m = ii.extmetadata || {};
-        const lic = String((m.LicenseShortName && m.LicenseShortName.value) || "");
-        if (!/cc|public domain|pd/i.test(lic)) continue;
-        if (ii.width < 300 || ii.height > ii.width * 1.4) continue;
-        const who = String((m.Artist && m.Artist.value) || "Unknown").replace(/<[^>]*>/g, "").trim().slice(0, 50);
-        tiles[i].innerHTML = `<img src="${esc(ii.thumburl)}" alt="" title="${esc(who + ", " + lic + ", Wikimedia Commons")}" loading="lazy">`;
-        credits[i] = `<a href="${esc(ii.descriptionurl)}" target="_blank" rel="noopener" style="color:#7d8aa8">${esc(who)}</a> (${esc(lic)})`;
-        break;
-      }
-    } catch (e) {}
-  }));
-  const c = credits.filter(Boolean);
-  if (c.length) $("bannerCredit").innerHTML = "Banner photos from Wikimedia Commons: " + c.join(", ");
+  try {
+    const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=420&titles=" + encodeURIComponent(BANNER.join("|"));
+    const d = await (await fetch(u)).json();
+    const byTitle = {}; Object.values((d.query && d.query.pages) || {}).forEach(p => byTitle[p.title] = p);
+    ((d.query && d.query.normalized) || []).forEach(n => { if (byTitle[n.to]) byTitle[n.from] = byTitle[n.to]; });
+    const credits = [];
+    BANNER.forEach((t, i) => {
+      const p = byTitle[t]; const ii = p && (p.imageinfo || [])[0]; if (!ii || !ii.thumburl) return;
+      const m = ii.extmetadata || {};
+      const lic = String((m.LicenseShortName && m.LicenseShortName.value) || "");
+      const who = String((m.Artist && m.Artist.value) || "Unknown").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
+      tiles[i].innerHTML = `<img src="${esc(ii.thumburl)}" alt="" title="${esc(who + ", " + lic + ", Wikimedia Commons")}" loading="lazy">`;
+      credits.push(`<a href="${esc(ii.descriptionurl)}" target="_blank" rel="noopener" style="color:#7d8aa8">${esc(who)}</a> (${esc(lic)})`);
+    });
+    if (credits.length) $("bannerCredit").innerHTML = "Banner photos from Wikimedia Commons: " + credits.join(", ");
+  } catch (e) {}
 })();
+
 
 // ---------------- voices ----------------
 let voiceOn = true;
@@ -539,6 +544,8 @@ function tourList() {
   const L = [[`Welcome to the ${R.name} exhibit. ${R.tagline}`, "guide"],
     ["Before it. " + R.before, "guide"], ["How it worked. " + R.how, "guide"],
     ["Impact on society. " + R.society, "guide"], ["Impact on culture. " + R.culture, "guide"], ["After it. " + R.after, "guide"]];
+  if (R.kidSummary) L.push(["Here's the parent to kid summary. " + R.kidSummary, "parent"]);
+  if ((R.didja || []).length) L.push(["Didja know? " + R.didja.slice(0, 5).join(" "), "guide"]);
   (R.guestbook || []).forEach(m => L.push([m.memory, m.visitor]));
   return L;
 }
@@ -662,6 +669,10 @@ function renderExhibit() {
     ${sec("how", "⚙️", "How It Worked", paras(R.how) + ((R.terms || []).length ? `<div class="terms"><b>Plain-English words</b>${R.terms.map(t => `<div><b>${esc(t.term)}:</b> ${esc(t.plain)}</div>`).join("")}</div>` : ""))}
     <div class="two">${sec("society", "👨‍👩‍👧", "Impact on Society", paras(R.society))}${sec("culture", "🎬", "Impact on Culture", paras(R.culture))}</div>
     ${sec("after", "⏩", "After It", paras(R.after))}
+    ${(R.kidSummary || (R.didja || []).length) ? `<div class="kidRow">
+      ${R.kidSummary ? `<div class="kidBox sec" id="sec-kid"><h3>👨‍👧 Parent to Kid Summary<button class="hear noprint" type="button" data-sec="kidSummary">🔊 Hear</button></h3><div class="note" style="color:#6b5d40;margin-bottom:6px">Read this one out loud to your little one.</div><p>${esc(plain(R.kidSummary))}</p></div>` : ""}
+      ${(R.didja || []).length ? `<div class="didBox sec" id="sec-didja"><h3>💡 Didja Know?<button class="hear noprint" type="button" data-sec="didja">🔊 Hear</button></h3><ol>${R.didja.slice(0, 5).map(f => `<li>${md(f)}</li>`).join("")}</ol></div>` : ""}
+    </div>` : ""}
     <div class="sec"><h3>🕰️ Evolution Timeline</h3><div class="timeline">${(R.timeline || []).map(t => `<div class="tl"><div class="yr">${esc(t.year)}</div><div class="ev">${md(t.event)}</div></div>`).join("")}</div></div>
     <div class="sec"><h3>📖 Museum Guestbook</h3><div class="gbNote">Memories from our AI museum visitors (made-up characters, not real people)</div><div class="gb" id="gb">${(R.guestbook || []).map(memHTML).join("")}</div>
       <div class="row noprint" style="margin-top:10px"><button class="btn alt sm" type="button" id="moreMem" ${S.used.length >= 4 ? "disabled" : ""}>${S.used.length >= 4 ? "That's 4 memories. Thanks for visiting the guestbook!" : "📝 More Memories"}</button></div></div>
@@ -681,7 +692,10 @@ function renderExhibit() {
       <div id="aiBox" class="hidden" style="margin-top:10px"><div class="note">Paste this into ChatGPT, Gemini or another AI for another perspective and more pictures.</div><pre class="prompt" id="aiTxt"></pre></div>
     </div>`;
   // wire up
-  $("exCard").querySelectorAll(".hear").forEach(b => b.onclick = () => { const k = b.dataset.sec; playList([[(k === "how" ? R.how : R[k]), "guide"]]); });
+  $("exCard").querySelectorAll(".hear").forEach(b => b.onclick = () => { const k = b.dataset.sec;
+    if (k === "kidSummary") return playList([[R.kidSummary, "parent"]]);
+    if (k === "didja") return playList([["Didja know? " + (R.didja || []).slice(0, 5).join(" "), "guide"]]);
+    playList([[R[k], "guide"]]); });
   wireMem($("gb"));
   $("moreMem").onclick = moreMemories;
   $("exCard").querySelectorAll(".related button").forEach(b => b.onclick = () => { S.customWing = null; openExhibit(b.dataset.g); });
@@ -699,7 +713,7 @@ async function moreMemories() {
   const b = $("moreMem"); b.disabled = true; b.textContent = "Signing the guestbook…";
   try {
     const d = curDoor();
-    const j = await api({ action: "memories", gadget: S.report.name || S.gadget, door: d ? d.t : "", exclude: S.used });
+    const j = await api({ action: "memories", gadget: S.report.name || S.gadget, door: d ? d.t : "", exclude: S.used, previous: (S.report.guestbook || []).map(m => plain(m.memory)) });
     const list = j.guestbook || [];
     if (!list.length) { b.textContent = "Everyone has signed the guestbook!"; return; }
     S.report.guestbook = (S.report.guestbook || []).concat(list);
@@ -718,7 +732,7 @@ async function doubleDetail() {
     const j = await api({ action: "report", gadget: S.report.name || S.gadget, door: d ? d.t : "", sub: curWing() ? curWing()[0] : "", long: true });
     if (j.notGadget) throw new Error("Try again");
     const keep = S.report.guestbook;
-    ["before", "how", "terms", "society", "culture", "after", "timeline", "related", "tagline"].forEach(k => { if (j[k]) S.report[k] = j[k]; });
+    ["before", "how", "terms", "society", "culture", "after", "kidSummary", "didja", "timeline", "related", "tagline"].forEach(k => { if (j[k]) S.report[k] = j[k]; });
     S.report.guestbook = keep; S.long = true; stopSim(); renderExhibit();
   } catch (e) { b.disabled = false; b.textContent = "📜 Double the Detail (try again)"; }
 }
@@ -739,6 +753,8 @@ function reportText() {
   const out = [`${plain(R.name)} (arrived ${R.arrived})`, plain(R.tagline), "",
     "BEFORE IT", plain(R.before), "", "HOW IT WORKED", plain(R.how), ...(R.terms || []).map(t => `- ${t.term}: ${t.plain}`), "",
     "IMPACT ON SOCIETY", plain(R.society), "", "IMPACT ON CULTURE", plain(R.culture), "", "AFTER IT", plain(R.after), "",
+    ...(R.kidSummary ? ["PARENT TO KID SUMMARY", plain(R.kidSummary), ""] : []),
+    ...((R.didja || []).length ? ["DIDJA KNOW?", ...R.didja.slice(0, 5).map(f => "- " + plain(f)), ""] : []),
     "EVOLUTION TIMELINE", ...(R.timeline || []).map(t => `${t.year}: ${plain(t.event)}`), "",
     "MUSEUM GUESTBOOK (AI visitors)", ...(R.guestbook || []).map(m => `${(VISITORS[m.visitor] || {}).n || m.visitor}: ${plain(m.memory)}`), "",
     "RELATED EXHIBITS: " + (R.related || []).map(x => x.name).join(", "), "", "From The Gadget Museum at nusparklearnwow.com"];
@@ -758,7 +774,7 @@ async function loadPhoto() {
   const R = S.report;
   try {
     const q = encodeURIComponent(R.photo || R.name);
-    const scene = encodeURIComponent(`Exhibit: ${plain(R.name)}. ${plain(R.tagline)}`);
+    const scene = encodeURIComponent(`Exhibit: ${plain(R.name)} (arrived ${R.arrived || "?"}). ${plain(R.tagline)}`);
     const r = await fetch(`/api/images?q=${q}&scene=${scene}`);
     const j = r.ok ? await r.json() : { images: [] };
     if (S.report !== R) return;
