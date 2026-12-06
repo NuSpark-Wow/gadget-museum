@@ -151,8 +151,10 @@ Otherwise reply with ONLY a JSON object:
  "society": "${len}: how it changed work, family, school, and how people connected",
  "culture": "${len}: its impact on culture: music, movies, TV, slang, fads, what people talked about",
  "after": "${len}: what came AFTER it, what replaced or improved it, and why",
+ "kidSummary": "a short summary of this gadget written so a parent can read it aloud to a young child (about age 6 to 9): 3 to 5 very simple, warm sentences, kid words only, a fun comparison to something a kid knows, no bold",
+ "didja": [up to 5 surprising, kid-friendly 'Didja know?' facts about this gadget, each one sentence. Only facts you are SURE are true; give fewer than 5 rather than guess],
  "timeline": [exactly ${long ? 8 : 6} objects {"year": "a year or decade", "event": "one short sentence"}, from the earliest version to today, in order],
- "photo": "a 2 to 5 word photo-archive search that matches photo TITLES literally: the product or thing's real name, e.g. 'Sony Walkman', 'rotary dial telephone', 'Nintendo Game Boy', 'pager'",
+ "photo": "a 2 to 5 word photo-archive search that matches photo TITLES literally, aimed at the ORIGINAL or classic version from when it arrived: use the famous model name when there is one, e.g. 'Sony Walkman TPS-L2', 'Motorola DynaTAC 8000X', 'Original Game Boy', 'Apple II', or the plain thing for general items, e.g. 'rotary dial telephone', 'pager'",
  "aiImage": "a description for an AI illustration of the gadget in its era, with NO brand names, logos or text: describe its shape, color, materials and setting generically, e.g. 'a chunky gray handheld game console with a small greenish screen and a cross-shaped button, held in a living room around 1990'",
  "guestbook": [exactly 2 objects {"visitor": "a visitor key", "memory": "their memory or reaction"}],
  "related": [exactly 4 objects {"name": "a related gadget to visit next", "why": "a few words on the link"}],
@@ -169,7 +171,9 @@ ${memoryRule([])}`;
       const exclude = (Array.isArray(body.exclude) ? body.exclude : []).map(x => String(x).toLowerCase()).filter(k => VKEYS.includes(k));
       if (!gadget) return res.status(400).json({ error: "Pick a gadget first." });
       if (exclude.length >= VKEYS.length - 1) return res.status(200).json({ guestbook: [] });
+      const prev = (Array.isArray(body.previous) ? body.previous : []).map(x => clean(x, 300)).filter(Boolean).slice(0, 6);
       const prompt = `Two more museum visitors sign the guestbook at the exhibit: "${gadget}". ${where}
+${prev.length ? "Already in the guestbook (do NOT repeat these points or reactions; bring new, different details): " + prev.join(" | ") : ""}
 ${memoryRule(exclude)}
 Reply with ONLY: {"guestbook": [exactly 2 objects {"visitor": "a visitor key", "memory": "their memory or reaction"}]}`;
       const out = await callClaude(RULES, prompt, 700, pageModel());

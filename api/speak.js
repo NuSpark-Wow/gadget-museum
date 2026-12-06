@@ -1,7 +1,7 @@
 // The Gadget Museum - voices (ElevenLabs text-to-speech)
 // The museum guide plus the 8 guestbook visitors, each with their own voice.
 // Uses voices you already have (from The Time Machine and The Ranking Debate) for testing.
-// Swap any voice later in Vercel with VOICE_GUIDE, VOICE_DOTTIE, VOICE_WALT, VOICE_LINDA, VOICE_MIKE,
+// Swap any voice later in Vercel with VOICE_GUIDE, VOICE_PARENT, VOICE_DOTTIE, VOICE_WALT, VOICE_LINDA, VOICE_MIKE,
 //   VOICE_TINA, VOICE_JASON, VOICE_KAYLA, VOICE_ZOE (paste the ElevenLabs voice ID).
 // Needs ELEVENLABS_API_KEY. Without it, the page falls back to the browser's built-in voice.
 // Optional: ELEVENLABS_MODEL (defaults to eleven_flash_v2_5)
@@ -10,6 +10,7 @@
 const env = k => process.env[k];
 const VOICES = {
   guide: env("VOICE_GUIDE") || "Gfpl8Yo74Is0W6cPUWWT",   // Max - friendly documentary (museum guide)
+  parent: env("VOICE_PARENT") || "EXAVITQu4vr4xnSDxMaL", // Sarah - warm parent voice for the Parent to Kid Summary
   dottie: env("VOICE_DOTTIE") || "ayiIksXRlEDJgUD8qqCv", // Patti - mature, warm
   walt: env("VOICE_WALT") || "9vM4b3wwAqkNGbidD7Mi",     // Justin - deep, warm storyteller
   linda: env("VOICE_LINDA") || "EXAVITQu4vr4xnSDxMaL",   // Sarah - mature, reassuring
