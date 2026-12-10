@@ -948,7 +948,7 @@ function renderExhibit() {
         <button class="btn alt" type="button" id="printBtn">⬇️ Download / Print</button>
         <button class="btn alt" type="button" id="aiBtn">🔍 Copy for Another AI</button>
       </div>
-      <div id="aiBox" class="hidden" style="margin-top:10px"><div class="note">Paste this into ChatGPT, Gemini or another AI for another perspective and more pictures.</div><pre class="prompt" id="aiTxt"></pre></div>
+      <div id="aiBox" class="hidden" style="margin-top:10px"><div class="note">Paste this into ChatGPT, Gemini or another AI for another perspective.</div><pre class="prompt" id="aiTxt"></pre></div>
     </div>`;
   // wire up
   $("exCard").querySelectorAll(".hear").forEach(b => b.onclick = () => { const k = b.dataset.sec;
@@ -1048,7 +1048,7 @@ function paintPhoto() {
     const p = I.list[I.i];
     F.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" onerror="this.parentNode.innerHTML='<span class=note>This photo would not load.</span>'">`;
     C.innerHTML = `Photo: ${esc(p.credit)}${p.license ? " · " + esc(p.license) : ""} · ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.source)}</a>` : esc(p.source)}`;
-    B.innerHTML = (I.list.length > 1 ? `<button class="btn alt sm" type="button" id="nextPhoto">➡️ Next Photo (${I.i + 1} of ${I.list.length})</button>` : "") + `<button class="btn alt sm" type="button" id="aiImg">🎨 See a Realistic AI Image</button>`;
+    B.innerHTML = `<button class="btn alt sm" type="button" id="morePhotos">📷 More photos below</button>` + `<button class="btn alt sm" type="button" id="aiImg">🎨 See a Realistic AI Image</button>`;
   } else if (I.kind === "ai") {
     F.innerHTML = `<img src="data:${esc(I.type)};base64,${I.data}" alt="AI illustration of ${esc(S.report.name)}"><span class="tag">AI illustration</span>`;
     C.innerHTML = "AI illustration (not a real photo): made by Gemini to show the kind of gadget, without brand names or logos.";
@@ -1056,12 +1056,14 @@ function paintPhoto() {
   } else {
     F.innerHTML = `<div class="note" style="padding:20px;text-align:center">No free-to-use archive photo turned up for this one.</div>`;
     C.innerHTML = "";
-    B.innerHTML = `<button class="btn orange sm" type="button" id="aiImg">🎨 See a Realistic AI Image</button>`;
+    B.innerHTML = `<button class="btn alt sm" type="button" id="morePhotos">📷 More photos below</button>` + `<button class="btn orange sm" type="button" id="aiImg">🎨 See a Realistic AI Image</button>`;
   }
-  if ($("nextPhoto")) $("nextPhoto").onclick = () => { I.i = (I.i + 1) % I.list.length; paintPhoto(); };
+  if ($("morePhotos")) $("morePhotos").onclick = lwMorePhotos;
   if ($("backReal")) $("backReal").onclick = () => { S.img = I.back; paintPhoto(); };
   if ($("aiImg")) $("aiImg").onclick = makeAiImage;
 }
+// "More photos below": asks the website page to scroll down to the See the Real Thing section (CSS ID "photos")
+function lwMorePhotos(){ try { parent.postMessage({ lwScrollPhotos: true }, "*"); } catch (e) {} }
 async function makeAiImage() {
   const prev = S.img, R = S.report;
   $("photoFrame").innerHTML = `<span class="busy"><span class="hg hg-sm"></span>Making an AI illustration…</span>`;
